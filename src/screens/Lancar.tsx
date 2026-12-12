@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Voltar } from '../comum';
 import type { Atendimento, Paciente } from '../data/types';
 import { voltar } from '../rotas';
-import { lancar, useDados, type Forma, type Resultado } from '../store';
-import { brl, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, pendente, somarDias, valorDeSempre } from '../util';
+import { lancar, useDados, type Resultado } from '../store';
+import { brl, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, pendente, somarDias, TAMANHO_PACOTE, valorDeSempre } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 const RESULTADOS: [Resultado, string][] = [
@@ -24,7 +24,7 @@ function resultadoDe(a: Atendimento): Resultado {
 }
 
 export function Lancar({ q }: { q: URLSearchParams }) {
-  const { atendimentos, pacientes, paciente, repo, recarregar, carregando } = useDados();
+  const { atendimentos, pacientes, paciente, convenio, cobrancas, pacoteDe, repo, recarregar, carregando } = useDados();
   const at = q.get('at') ? atendimentos.find((a) => a.id === q.get('at')) ?? null : null;
   const hoje = new Date();
   const diaInicial = q.get('dia') ?? (at ? diaISO(new Date(at.inicio)) : diaISO(hoje));
@@ -38,8 +38,6 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     (q.get('r') as Resultado) ?? (at ? resultadoDe(at) : deDiaISO(diaInicial) > inicioDoDia(hoje) ? 'agendar' : 'ok')
   );
   const [cobrar, setCobrar] = useState(at?.status === 'falta' ? !!at.lancamento : true);
-  const [pagou, setPagou] = useState(at ? !!at.lancamento?.pago_em : false);
-  const [forma, setForma] = useState<Forma>(((at?.lancamento?.forma as Forma) ?? 'pix'));
   const [novoDia, setNovoDia] = useState(diaISO(somarDias(deDiaISO(diaInicial), 7)));
   const [novaHora, setNovaHora] = useState(at ? hora(at.inicio) : '');
   const [repetir, setRepetir] = useState(1);
@@ -55,14 +53,14 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     setHora(hora(at.inicio));
     setNovaHora(hora(at.inicio));
     if (!q.get('r')) setResultado(resultadoDe(at));
-    setPagou(!!at.lancamento?.pago_em);
     if (at.status === 'falta') setCobrar(!!at.lancamento);
   }, [at?.id]); // eslint-disable-line
 
   // Valor: o da sessão, ou o de sempre da cliente.
   useEffect(() => {
     if (!pacienteId) return;
-    const v = at?.lancamento?.valor ?? at?.valor ?? valorDeSempre(pacienteId, atendimentos);
+    const conv = convenio(paciente(pacienteId)?.convenio_id);
+    const v = at?.lancamento?.valor ?? at?.valor ?? (conv ? conv.valor_sessao ?? valorDeSempre(pacienteId, atendimentos) : valorDeSempre(pacienteId, atendimentos));
     setValor(v ? String(v) : '');
   }, [pacienteId, at?.id]); // eslint-disable-line
 
@@ -88,13 +86,19 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   if (escolhida && !sugeridas.includes(escolhida)) sugeridas.unshift(escolhida);
   const chips = verTodas || sugeridas.length === 0 ? pacientes.filter((p) => p.ativo || p.id === pacienteId) : sugeridas;
 
-  const vSempre = pacienteId ? valorDeSempre(pacienteId, atendimentos) : null;
+  const conv = convenio(escolhida?.convenio_id);
+  const vSempre = pacienteId ? (conv?.valor_sessao ?? valorDeSempre(pacienteId, atendimentos)) : null;
+  // Particular: em que ponto do pacote esta sessão entra.
+  const jaNoPacote = marcada ? pacoteDe(marcada.id) : undefined;
+  const aberto = pacienteId && !conv ? cobrancas.find((c) => c.paciente_id === pacienteId && c.tipo === 'pacote' && !c.fechada) : undefined;
+  const posNova = jaNoPacote ? jaNoPacote.pos : (aberto?.sessoes.length ?? 0) + 1;
   let dica = 'Escolha a cliente.';
   if (escolhida) {
     const partes: string[] = [];
     if (marcada) partes.push(`Sessão ${mesmoDia(new Date(marcada.inicio), hoje) ? 'de hoje' : 'marcada'} às ${hora(marcada.inicio)}.`);
     if (marcada && !pendente(marcada) && !at) partes.push('Já foi lançada.');
-    partes.push(vSempre ? `Valor de sempre: ${brl(vSempre)}.` : 'Primeira sessão: informe o valor.');
+    partes.push(conv ? `Convênio ${conv.nome}.` : `Particular: pacote de ${TAMANHO_PACOTE} sessões.`);
+    partes.push(vSempre ? `Valor da sessão: ${brl(vSempre)}.` : 'Primeira sessão: informe o valor.');
     dica = partes.join(' ');
   }
 
@@ -102,11 +106,20 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     resultado === 'reag' && pacienteId
       ? atendimentos.find((a) => a.paciente_id === pacienteId && a.id !== marcada?.id && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(novoDia))) ?? null
       : null;
-  const mostraPagamento = resultado === 'ok' || (resultado === 'falta' && cobrar);
+  const valorNum = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : 0;
+  const cobravel = resultado === 'ok' || (resultado === 'falta' && cobrar);
+  let notaPacote = '';
+  if (escolhida && cobravel) {
+    if (conv) notaPacote = ' Fica a receber do convênio.';
+    else if (posNova >= TAMANHO_PACOTE) {
+      const total = (jaNoPacote ? jaNoPacote.cobranca.valor - (jaNoPacote.cobranca.sessoes.find((x) => x.id === marcada?.id)?.lancamento?.valor ?? 0) : aberto?.valor ?? 0) + (Number.isFinite(valorNum) ? valorNum : 0);
+      notaPacote = ` É a ${TAMANHO_PACOTE}ª sessão: fecha o pacote, e o app avisa para receber ${brl(total)}.`;
+    } else notaPacote = ` Sessão ${posNova} de ${TAMANHO_PACOTE} do pacote. Recebe quando fechar as ${TAMANHO_PACOTE}.`;
+  }
   const notas: Record<Resultado, string> = {
     agendar: repetir > 1 ? `Marca ${repetir} sessões, uma por semana.` : 'Fica marcada na agenda.',
-    ok: 'Fica no histórico como sessão feita.',
-    falta: cobrar ? 'Fica no histórico como falta cobrada.' : 'Fica no histórico como falta, sem cobrança.',
+    ok: 'Fica no histórico como sessão feita.' + notaPacote,
+    falta: cobrar ? 'Fica no histórico como falta cobrada (conta no pacote).' + notaPacote : 'Fica no histórico como falta, sem cobrança.',
     reag: 'A sessão muda para a nova data. O histórico guarda a data antiga.',
     desm: 'Fica no histórico como desmarcada, sem cobrança.'
   };
@@ -123,13 +136,12 @@ export function Lancar({ q }: { q: URLSearchParams }) {
       await lancar(repo, {
         atendimento: marcada,
         pacienteId,
+        convenioId: escolhida?.convenio_id ?? null,
         dia,
         hora: horaS,
         valor: num,
         resultado,
         cobrarFalta: cobrar,
-        pagou,
-        forma: pagou ? forma : null,
         novoDia,
         novaHora,
         repetirSemanas: repetir
@@ -211,25 +223,6 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             <button type="button" className={'chip press' + (cobrar ? ' on' : '')} onClick={() => setCobrar(true)}>Sim, cobrar</button>
             <button type="button" className={'chip press' + (!cobrar ? ' on' : '')} onClick={() => setCobrar(false)}>Não cobrar</button>
           </div>
-        </section>
-      )}
-
-      {mostraPagamento && (
-        <section className="coluna">
-          <h2 className="rotulo">Pagamento</h2>
-          <div className="dois" style={{ gap: 8 }}>
-            <button type="button" className={'opcao press' + (pagou ? ' on' : '')} onClick={() => setPagou(true)}>Já pagou</button>
-            <button type="button" className={'opcao press' + (!pagou ? ' on' : '')} onClick={() => setPagou(false)}>Paga depois</button>
-          </div>
-          {pagou && (
-            <div className="chips">
-              {([['pix', 'Pix'], ['dinheiro', 'Dinheiro'], ['cartao', 'Cartão']] as [Forma, string][]).map(([id, rot]) => (
-                <button key={id} type="button" className={'chip press' + (forma === id ? ' on' : '')} onClick={() => setForma(id)}>
-                  {rot}
-                </button>
-              ))}
-            </div>
-          )}
         </section>
       )}
 

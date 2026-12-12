@@ -1,18 +1,26 @@
 import { Menu } from '../comum';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { aReceber, brl, mesCapital } from '../util';
-import { doMes, mesDe, NavMes } from './Recebimentos';
+import { brl, mesCapital } from '../util';
+import { doMes, mesDe, NavMes, pagoEm } from './Recebimentos';
 
 export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
-  const { atendimentos, repo } = useDados();
+  const { atendimentos, repo, cobrancas, totalAReceber } = useDados();
   const mes = mesDe(q);
   const anterior = new Date(mes.getFullYear(), mes.getMonth() - 1, 1);
 
   const doM = atendimentos.filter((a) => doMes(a, mes));
-  const recebido = doM.filter((a) => a.lancamento?.pago_em).reduce((s, a) => s + (a.lancamento?.valor ?? 0), 0);
-  const falta = doM.filter(aReceber).reduce((s, a) => s + (a.lancamento?.valor ?? 0), 0);
-  const recebidoAnt = atendimentos.filter((a) => doMes(a, anterior) && a.lancamento?.pago_em).reduce((s, a) => s + (a.lancamento?.valor ?? 0), 0);
+  const recebidoEm = (m: Date) =>
+    cobrancas
+      .filter((c) => c.paga)
+      .filter((c) => {
+        const d = new Date(pagoEm(c) as string);
+        return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth();
+      })
+      .reduce((s, c) => s + c.valor, 0);
+  const recebido = recebidoEm(mes);
+  const falta = totalAReceber;
+  const recebidoAnt = recebidoEm(anterior);
   const sessoes = doM.filter((a) => a.status === 'realizado').length;
   const faltas = doM.filter((a) => a.status === 'falta').length;
   const clientes = new Set(doM.filter((a) => a.status === 'realizado' || a.status === 'falta').map((a) => a.paciente_id)).size;
@@ -67,6 +75,10 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
             </div>
           ))}
         </section>
+
+        <button type="button" className="btn claro press" onClick={() => ir('convenios')}>
+          Convênios
+        </button>
 
         <div style={{ flex: 1 }} />
         {!repo.demo && (

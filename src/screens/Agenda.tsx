@@ -6,7 +6,7 @@ import { useDados } from '../store';
 import { deDiaISO, diaISO, etiqueta, hora, inicioDoMes, linkWhatsApp, mesCapital, mesmoDia, nomeDia, pendente, proximaDaCliente } from '../util';
 
 export function Agenda({ diaSel }: { diaSel: string | null }) {
-  const { atendimentos, paciente, cobrir } = useDados();
+  const { atendimentos, paciente, pacoteDe, cobrir } = useDados();
   const hoje = new Date();
   const sel = diaSel ? deDiaISO(diaSel) : hoje;
   const mes = inicioDoMes(sel);
@@ -90,7 +90,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
           <div className="coluna" style={{ gap: 6 }}>
             {lista.map((a) => {
               const p = paciente(a.paciente_id);
-              const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null);
+              const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null, pacoteDe(a.id));
               const zap = p && pendente(a) && new Date(a.inicio) >= new Date(new Date().setHours(0, 0, 0, 0)) ? linkWhatsApp(p, a) : null;
               return (
                 <div key={a.id} className="card">

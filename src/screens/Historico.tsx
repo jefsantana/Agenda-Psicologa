@@ -3,13 +3,13 @@ import { Avatar, Pill, Voltar } from '../comum';
 import { IcMais, IcZap } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { aReceber, brl, dataGrupo, etiqueta, hora, linkWhatsApp, pendente, proximaDaCliente, ritmo } from '../util';
+import { brl, dataGrupo, etiqueta, hora, linkWhatsApp, pendente, proximaDaCliente, ritmo, TAMANHO_PACOTE } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 type Filtro = 'tudo' | 'faltas' | 'reag';
 
 export function Historico({ id }: { id: string }) {
-  const { paciente, atendimentos, carregando } = useDados();
+  const { paciente, atendimentos, carregando, convenio, cobrancas, deveDe, pacoteDe } = useDados();
   const [filtro, setFiltro] = useState<Filtro>('tudo');
   const [editar, setEditar] = useState(false);
   const p = paciente(id);
@@ -31,7 +31,10 @@ export function Historico({ id }: { id: string }) {
   const faltas = dela.filter((a) => a.status === 'falta').length;
   const reags = dela.filter((a) => a.status === 'remarcar').length;
   const desm = dela.filter((a) => a.status === 'cancelado').length;
-  const deve = dela.filter(aReceber).reduce((s, a) => s + (a.lancamento?.valor ?? 0), 0);
+  const deve = deveDe(id);
+  const conv = convenio(p.convenio_id);
+  const aberto = !conv ? cobrancas.find((c) => c.paciente_id === id && c.tipo === 'pacote' && !c.fechada) : undefined;
+  const tipoTxt = conv ? `Convênio ${conv.nome}` : `Particular · pacote: ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões`;
   const zap = linkWhatsApp(p, proxima);
 
   const lista = passadas.filter((a) => (filtro === 'faltas' ? a.status === 'falta' : filtro === 'reag' ? a.status === 'remarcar' : true));
@@ -40,8 +43,8 @@ export function Historico({ id }: { id: string }) {
     <main className="tela">
       <header className="entre">
         <Voltar padrao="clientes" />
-        <button type="button" className="btn link" style={{ width: 'auto' }} onClick={() => setEditar(true)}>
-          Editar
+        <button type="button" className="btn claro press" style={{ width: 'auto', padding: '0 16px' }} onClick={() => setEditar(true)}>
+          Editar ou excluir
         </button>
       </header>
 
@@ -49,7 +52,8 @@ export function Historico({ id }: { id: string }) {
         <Avatar nome={p.nome} grande />
         <div className="coluna cresce" style={{ gap: 2 }}>
           <h1 className="titulo-m">{p.nome}</h1>
-          <span className="sub">{ritmo(p, atendimentos)}</span>
+          <span className="sub">{tipoTxt}</span>
+          <span className="detalhe">{ritmo(p, atendimentos)}</span>
           {deve > 0 && <span className="txt-roxo" style={{ fontSize: 14, fontWeight: 600 }}>A receber: {brl(deve)}</span>}
         </div>
       </section>
@@ -90,7 +94,7 @@ export function Historico({ id }: { id: string }) {
 
       <section className="lista">
         {lista.map((a) => {
-          const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null);
+          const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null, pacoteDe(a.id));
           return (
             <button key={a.id} type="button" className="item press" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', textAlign: 'left', font: 'inherit', color: 'inherit' }} onClick={() => ir(`lancar?at=${a.id}`)}>
               <span className="cresce coluna" style={{ gap: 0 }}>
@@ -108,7 +112,7 @@ export function Historico({ id }: { id: string }) {
         <IcMais /> Lançar ou agendar sessão
       </button>
 
-      {editar && <NovaCliente editar={p} fechar={() => setEditar(false)} />}
+      {editar && <NovaCliente editar={p} fechar={() => setEditar(false)} excluida={() => location.replace('#/clientes')} />}
     </main>
   );
 }

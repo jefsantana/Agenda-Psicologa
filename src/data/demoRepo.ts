@@ -1,14 +1,15 @@
-import type { Atendimento, Lancamento, Paciente, Repo } from './types';
+import type { Atendimento, Convenio, Lancamento, Paciente, Repo } from './types';
 
 // Modo demonstração: dados FICTÍCIOS guardados só neste aparelho.
 // Serve para ver o app sem banco. Nenhum dado real fica aqui.
 
-const CHAVE = 'atendimentos-demo-v1';
+const CHAVE = 'atendimentos-demo-v2';
 
 interface Banco {
   pacientes: Paciente[];
   atendimentos: Omit<Atendimento, 'lancamento'>[];
   lancamentos: Lancamento[];
+  convenios: Convenio[];
   logado: boolean;
 }
 
@@ -24,11 +25,12 @@ function semear(): Banco {
     { nome: 'Elisa P.', dia: 4, hora: 15, valor: 150, passo: 7, telefone: '11999990005' },
     { nome: 'Fábio T.', dia: 2, hora: 10, valor: 180, passo: 14, telefone: null }
   ];
-  const b: Banco = { pacientes: [], atendimentos: [], lancamentos: [], logado: false };
+  const conv: Convenio = { id: uid(), nome: 'Convênio Exemplo', ativo: true, valor_sessao: 120, prazo_repasse_dias: 30 };
+  const b: Banco = { pacientes: [], atendimentos: [], lancamentos: [], convenios: [conv], logado: false };
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
   fict.forEach((f, i) => {
-    const p: Paciente = { id: uid(), nome: f.nome, telefone: f.telefone, ativo: true };
+    const p: Paciente = { id: uid(), nome: f.nome, telefone: null, convenio_id: i === 4 ? conv.id : null, ativo: true };
     b.pacientes.push(p);
     // primeiro dia da semana certa, 8 semanas atrás
     const d = new Date(hoje);
@@ -51,6 +53,7 @@ function semear(): Banco {
         tipo: 'presencial' as const,
         status,
         valor: cobra ? f.valor : null,
+        convenio_id: p.convenio_id,
         created_at: ini.toISOString()
       };
       b.atendimentos.push(a);
@@ -61,7 +64,7 @@ function semear(): Banco {
           atendimento_id: a.id,
           valor: f.valor,
           vencimento: ini.toISOString().slice(0, 10),
-          pago_em: recente && (i === 2 || i === 3) ? null : ini.toISOString(),
+          pago_em: recente ? null : ini.toISOString(),
           forma: i % 3 === 1 ? 'dinheiro' : 'pix'
         });
       }
@@ -126,14 +129,42 @@ export function criarDemoRepo(): Repo {
         const x = b.pacientes.find((y) => y.id === p.id);
         if (!x) throw new Error('Cliente não encontrada.');
         x.nome = p.nome;
-        x.telefone = p.telefone;
+        x.convenio_id = p.convenio_id;
         gravar(b);
         return x;
       }
-      const novo: Paciente = { id: uid(), nome: p.nome, telefone: p.telefone, ativo: true };
+      const novo: Paciente = { id: uid(), nome: p.nome, telefone: null, convenio_id: p.convenio_id, ativo: true };
       b.pacientes.push(novo);
       gravar(b);
       return novo;
+    },
+    async excluirPaciente(id) {
+      const b = carregar();
+      const ids = new Set(b.atendimentos.filter((a) => a.paciente_id === id).map((a) => a.id));
+      b.atendimentos = b.atendimentos.filter((a) => !ids.has(a.id));
+      b.lancamentos = b.lancamentos.filter((l) => !ids.has(l.atendimento_id));
+      b.pacientes = b.pacientes.filter((p) => p.id !== id);
+      gravar(b);
+    },
+    async listarConvenios() {
+      return [...carregar().convenios].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    },
+    async salvarConvenio(c) {
+      const b = carregar();
+      let x = c.id ? b.convenios.find((y) => y.id === c.id) : undefined;
+      if (x) Object.assign(x, c, { ativo: true });
+      else {
+        x = { id: uid(), ativo: true, nome: c.nome, valor_sessao: c.valor_sessao, prazo_repasse_dias: c.prazo_repasse_dias };
+        b.convenios.push(x);
+      }
+      gravar(b);
+      return x;
+    },
+    async removerConvenio(id) {
+      const b = carregar();
+      const x = b.convenios.find((y) => y.id === id);
+      if (x) x.ativo = false;
+      gravar(b);
     },
     async listarAtendimentos(de, ate) {
       const b = carregar();
@@ -147,11 +178,11 @@ export function criarDemoRepo(): Repo {
       let id = a.id;
       if (!id) {
         id = uid();
-        b.atendimentos.push({ ...a, id, created_at: new Date().toISOString() });
+        b.atendimentos.push({ ...a, id, convenio_id: a.convenio_id ?? null, created_at: new Date().toISOString() });
       } else {
         const x = b.atendimentos.find((y) => y.id === id);
         if (!x) throw new Error('Sessão não encontrada.');
-        Object.assign(x, { ...a, id });
+        Object.assign(x, { ...a, id, convenio_id: a.convenio_id ?? null });
       }
       const i = b.lancamentos.findIndex((l) => l.atendimento_id === id);
       if (a.valor === null) {

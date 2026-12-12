@@ -76,14 +76,89 @@ export const nomeForma = (f: string | null) => (f ? FORMAS[f] ?? f : '');
 
 export type Tom = 'ok' | 'roxo' | 'erro' | 'cinza';
 
+// ---------- Cobranças: pacote de 4 (particular) ou sessão a sessão (convênio) ----------
+
+export const TAMANHO_PACOTE = 4;
+
+export interface Cobranca {
+  chave: string;
+  paciente_id: string;
+  /** Pacote de sessões particulares, ou uma sessão de convênio. */
+  tipo: 'pacote' | 'convenio';
+  convenio_id: string | null;
+  sessoes: Atendimento[];
+  valor: number;
+  /** Pacote com as 4 sessões, ou sessão de convênio: já dá para receber. */
+  fechada: boolean;
+  paga: boolean;
+  /** Data da última sessão (a que fechou o pacote). */
+  data: string;
+}
+
+export interface NoPacote {
+  pos: number;
+  cobranca: Cobranca;
+}
+
+/** Junta as sessões cobradas em cobranças. Particular: a cada 4 sessões (falta cobrada conta). Convênio: cada sessão. */
+export function montarCobrancas(todas: Atendimento[]): { lista: Cobranca[]; porSessao: Map<string, NoPacote> } {
+  const cobradas = todas.filter((a) => a.lancamento).sort((x, y) => x.inicio.localeCompare(y.inicio));
+  const lista: Cobranca[] = [];
+  const porSessao = new Map<string, NoPacote>();
+  const aberto = new Map<string, Cobranca>();
+  for (const a of cobradas) {
+    if (a.convenio_id) {
+      const c: Cobranca = {
+        chave: a.id,
+        paciente_id: a.paciente_id,
+        tipo: 'convenio',
+        convenio_id: a.convenio_id,
+        sessoes: [a],
+        valor: a.lancamento?.valor ?? 0,
+        fechada: true,
+        paga: !!a.lancamento?.pago_em,
+        data: a.inicio
+      };
+      lista.push(c);
+      porSessao.set(a.id, { pos: 1, cobranca: c });
+      continue;
+    }
+    let c = aberto.get(a.paciente_id);
+    if (!c) {
+      c = { chave: a.id, paciente_id: a.paciente_id, tipo: 'pacote', convenio_id: null, sessoes: [], valor: 0, fechada: false, paga: true, data: a.inicio };
+      lista.push(c);
+      aberto.set(a.paciente_id, c);
+    }
+    c.sessoes.push(a);
+    c.valor += a.lancamento?.valor ?? 0;
+    c.paga = c.paga && !!a.lancamento?.pago_em;
+    c.data = a.inicio;
+    porSessao.set(a.id, { pos: c.sessoes.length, cobranca: c });
+    if (c.sessoes.length >= TAMANHO_PACOTE) {
+      c.fechada = true;
+      aberto.delete(a.paciente_id);
+    }
+  }
+  // Pacote aberto só conta como pago se tudo já foi pago (pagamento adiantado).
+  return { lista, porSessao };
+}
+
+/** Já dá para receber e ainda não foi pago. */
+export const paraReceber = (c: Cobranca) => c.fechada && !c.paga;
+
 /** Etiqueta curta da sessão, com a cor. */
-export function etiqueta(a: Atendimento, proxima?: Atendimento | null): { texto: string; tom: Tom } {
+export function etiqueta(a: Atendimento, proxima?: Atendimento | null, pc?: NoPacote): { texto: string; tom: Tom } {
+  const emAndamento = pc && pc.cobranca.tipo === 'pacote' && !pc.cobranca.fechada && !pago(a);
   switch (a.status) {
     case 'realizado':
-      return pago(a) ? { texto: '✓ Pago', tom: 'ok' } : aReceber(a) ? { texto: 'A receber', tom: 'roxo' } : { texto: 'Aconteceu', tom: 'cinza' };
+      if (pago(a)) return { texto: '✓ Pago', tom: 'ok' };
+      if (emAndamento) return { texto: `Pacote ${pc.pos}/${TAMANHO_PACOTE}`, tom: 'cinza' };
+      return aReceber(a) ? { texto: 'A receber', tom: 'roxo' } : { texto: 'Aconteceu', tom: 'cinza' };
     case 'falta':
       if (!a.lancamento) return { texto: 'Faltou', tom: 'erro' };
-      return pago(a) ? { texto: 'Faltou · pago', tom: 'erro' } : { texto: 'Faltou · cobrar', tom: 'erro' };
+      if (pago(a)) return { texto: 'Faltou · pago', tom: 'erro' };
+      if (emAndamento) return { texto: `Faltou · ${pc.pos}/${TAMANHO_PACOTE}`, tom: 'erro' };
+      return { texto: 'Faltou · cobrar', tom: 'erro' };
     case 'remarcar':
       return { texto: proxima ? `Reagendou p/ ${diaMes(proxima.inicio)}` : 'Reagendou', tom: 'roxo' };
     case 'cancelado':

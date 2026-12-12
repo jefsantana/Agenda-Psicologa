@@ -180,7 +180,7 @@ button.card { font: inherit; }
 .circulo.on { border-color: var(--roxo); background: var(--roxo); box-shadow: 0 2px 0 var(--roxo-sombra); }
 
 .barra { height: 10px; border-radius: 999px; background: var(--lilas-2); overflow: hidden; }
-.barra div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9B30E8, #820AD1); }
+.barra div, .barra span { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9B30E8, #820AD1); }
 .grande { background: linear-gradient(145deg, #2A0B45, #111111); color: #fff; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 6px 0 #000, 0 18px 30px -10px rgba(73,11,117,.55); }
 
 .folha-fundo { position: fixed; inset: 0; background: rgba(17,17,17,.4); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
@@ -189,3 +189,10 @@ button.card { font: inherit; }
 .login { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 24px; }
 .logo { width: 72px; height: 72px; border-radius: 20px; box-shadow: 0 6px 0 #490B75, 0 14px 24px -6px rgba(73,11,117,.45); }
 .aviso-demo { font-size: 12px; text-align: center; background: #111; color: #fff; padding: 4px; }
+
+/* Excluir / remover */
+.btn.perigo { min-height: 48px; background: var(--vermelho); color: #fff; box-shadow: 0 3px 0 #5E1D12, 0 8px 14px -6px rgba(94, 29, 18, .45); }
+.btn.link.txt-erro { color: var(--vermelho); }
+/* Aviso de pacote fechado */
+.aviso-pacote { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #F3E8FC; border: 1px solid #E2C9F7; color: var(--texto); text-align: left; font: inherit; width: 100%; }
+.aviso-pacote strong { color: var(--roxo); }

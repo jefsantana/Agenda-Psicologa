@@ -11,8 +11,19 @@ export interface Paciente {
   id: string;
   nome: string;
   telefone: string | null;
+  /** Vazio = particular (pacote de 4 sessões). Preenchido = convênio. */
+  convenio_id: string | null;
   ativo: boolean;
   created_at?: string;
+}
+
+export interface Convenio {
+  id: string;
+  nome: string;
+  ativo: boolean;
+  valor_sessao: number | null;
+  /** Dias até o convênio pagar a sessão. */
+  prazo_repasse_dias: number | null;
 }
 
 export interface Lancamento {
@@ -32,6 +43,7 @@ export interface Atendimento {
   tipo: 'presencial' | 'online';
   status: Status;
   valor: number | null;
+  convenio_id: string | null;
   created_at: string;
   lancamento: Lancamento | null;
 }
@@ -44,6 +56,7 @@ export interface SalvarAtendimento {
   tipo: 'presencial' | 'online';
   valor: number | null;
   status: Status;
+  convenio_id?: string | null;
 }
 
 export interface Perfil {
@@ -69,7 +82,13 @@ export interface Repo {
   aoMudarLogin(cb: () => void): () => void;
   perfil(): Promise<Perfil | null>;
   listarPacientes(): Promise<Paciente[]>;
-  salvarPaciente(p: { id?: string; nome: string; telefone: string | null }): Promise<Paciente>;
+  salvarPaciente(p: { id?: string; nome: string; convenio_id: string | null }): Promise<Paciente>;
+  /** Apaga a cliente e todas as sessões e cobranças dela. Não dá para desfazer. */
+  excluirPaciente(id: string): Promise<void>;
+  listarConvenios(): Promise<Convenio[]>;
+  salvarConvenio(c: { id?: string; nome: string; valor_sessao: number | null; prazo_repasse_dias: number | null }): Promise<Convenio>;
+  /** Tira o convênio da lista (fica guardado no histórico das sessões antigas). */
+  removerConvenio(id: string): Promise<void>;
   listarAtendimentos(de: string, ate: string): Promise<Atendimento[]>;
   salvarAtendimento(a: SalvarAtendimento): Promise<string>;
   marcarPagamento(atendimentoId: string, pagoEm: string | null, forma: string | null): Promise<void>;

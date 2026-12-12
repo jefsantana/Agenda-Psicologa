@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Atendimento, Paciente, Repo, Status } from './data/types';
-import { DURACAO_MIN, diaISO, inicioDoDia, juntarDataHora, somarDias } from './util';
+import type { Atendimento, Convenio, Paciente, Repo, Status } from './data/types';
+import { DURACAO_MIN, diaISO, inicioDoDia, juntarDataHora, montarCobrancas, paraReceber, somarDias, type Cobranca, type NoPacote } from './util';
 
 interface Dados {
   repo: Repo;
@@ -8,7 +8,15 @@ interface Dados {
   erro: string | null;
   pacientes: Paciente[];
   atendimentos: Atendimento[];
+  convenios: Convenio[];
   paciente: (id: string) => Paciente | undefined;
+  convenio: (id: string | null | undefined) => Convenio | undefined;
+  /** Pacotes (particular) e sessões de convênio. */
+  cobrancas: Cobranca[];
+  pacoteDe: (atendimentoId: string) => NoPacote | undefined;
+  /** Quanto a cliente deve (só o que já dá para receber). */
+  deveDe: (pacienteId: string) => number;
+  totalAReceber: number;
   recarregar: () => Promise<void>;
   /** Garante que o período está carregado (para meses antigos). */
   cobrir: (de: Date) => void;
@@ -21,15 +29,21 @@ export function DadosProvider({ repo, children }: { repo: Repo; children: ReactN
   const ate = useMemo(() => somarDias(inicioDoDia(new Date()), 400), []);
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [atendimentos, setAtendimentos] = useState<Atendimento[]>([]);
+  const [convenios, setConvenios] = useState<Convenio[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
   const recarregar = useCallback(async () => {
     try {
       setErro(null);
-      const [p, a] = await Promise.all([repo.listarPacientes(), repo.listarAtendimentos(de.toISOString(), ate.toISOString())]);
+      const [p, a, c] = await Promise.all([
+        repo.listarPacientes(),
+        repo.listarAtendimentos(de.toISOString(), ate.toISOString()),
+        repo.listarConvenios()
+      ]);
       setPacientes(p);
       setAtendimentos(a);
+      setConvenios(c);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui carregar os dados.');
     } finally {
@@ -46,13 +60,26 @@ export function DadosProvider({ repo, children }: { repo: Repo; children: ReactN
   }, []);
 
   const mapa = useMemo(() => new Map(pacientes.map((p) => [p.id, p])), [pacientes]);
+  const mapaConv = useMemo(() => new Map(convenios.map((c) => [c.id, c])), [convenios]);
+  const cob = useMemo(() => montarCobrancas(atendimentos), [atendimentos]);
+  const devendo = useMemo(() => {
+    const m = new Map<string, number>();
+    cob.lista.filter(paraReceber).forEach((c) => m.set(c.paciente_id, (m.get(c.paciente_id) ?? 0) + c.valor));
+    return m;
+  }, [cob]);
   const valor: Dados = {
     repo,
     carregando,
     erro,
     pacientes,
     atendimentos,
+    convenios,
     paciente: (id) => mapa.get(id),
+    convenio: (id) => (id ? mapaConv.get(id) : undefined),
+    cobrancas: cob.lista,
+    pacoteDe: (id) => cob.porSessao.get(id),
+    deveDe: (id) => devendo.get(id) ?? 0,
+    totalAReceber: [...devendo.values()].reduce((s, v) => s + v, 0),
     recarregar,
     cobrir
   };
@@ -73,13 +100,12 @@ export type Forma = 'pix' | 'dinheiro' | 'cartao';
 export interface Lancar {
   atendimento: Atendimento | null;
   pacienteId: string;
+  convenioId: string | null;
   dia: string; // YYYY-MM-DD
   hora: string; // HH:MM
   valor: number | null;
   resultado: Resultado;
   cobrarFalta: boolean;
-  pagou: boolean;
-  forma: Forma | null;
   novoDia?: string;
   novaHora?: string;
   repetirSemanas?: number;
@@ -89,7 +115,7 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
   const ini = juntarDataHora(l.dia, l.hora);
   const fim = new Date(ini.getTime() + DURACAO_MIN * 60000);
   const tipo = l.atendimento?.tipo ?? 'presencial';
-  const base = { paciente_id: l.pacienteId, inicio: ini.toISOString(), fim: fim.toISOString(), tipo };
+  const base = { paciente_id: l.pacienteId, inicio: ini.toISOString(), fim: fim.toISOString(), tipo, convenio_id: l.convenioId };
 
   const salvar = (id: string | null, status: Status, valor: number | null, inicio = base.inicio, fimISO = base.fim) =>
     repo.salvarAtendimento({ ...base, id, status, valor, inicio, fim: fimISO });
@@ -108,14 +134,13 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
     }
     case 'ok': {
       if (l.valor === null) throw new Error('Informe o valor da sessão.');
-      const id = await salvar(id0, 'realizado', l.valor);
-      await repo.marcarPagamento(id, l.pagou ? new Date().toISOString() : null, l.pagou ? l.forma : null);
+      // O pagamento é marcado em Recebimentos, quando o pacote fecha (ou o convênio paga).
+      await salvar(id0, 'realizado', l.valor);
       return;
     }
     case 'falta': {
       if (l.cobrarFalta && l.valor === null) throw new Error('Informe o valor para cobrar a falta.');
-      const id = await salvar(id0, 'falta', l.cobrarFalta ? l.valor : null);
-      if (l.cobrarFalta) await repo.marcarPagamento(id, l.pagou ? new Date().toISOString() : null, l.pagou ? l.forma : null);
+      await salvar(id0, 'falta', l.cobrarFalta ? l.valor : null);
       return;
     }
     case 'reag': {
@@ -132,14 +157,18 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
 }
 
 /** Botões rápidos da tela Hoje. */
-export async function lancarRapido(repo: Repo, a: Atendimento, valor: number, pagou: boolean) {
-  const id = await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: 'realizado', valor });
-  await repo.marcarPagamento(id, pagou ? new Date().toISOString() : null, null);
+export async function lancarRapido(repo: Repo, a: Atendimento, valor: number, convenioId: string | null) {
+  await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: 'realizado', valor, convenio_id: convenioId });
+}
+
+/** Marca (ou desmarca) como recebido todas as sessões de um pacote ou a sessão do convênio. */
+export async function receber(repo: Repo, c: Cobranca, pagoEm: string | null, forma: string | null) {
+  for (const a of c.sessoes) await repo.marcarPagamento(a.id, pagoEm, pagoEm ? forma : null);
 }
 
 /** Volta a sessão para "Agendada" (Desfazer). */
 export async function desfazer(repo: Repo, a: Atendimento) {
-  await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: 'agendado', valor: null });
+  await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: 'agendado', valor: null, convenio_id: a.convenio_id });
 }
 
 export const hojeISO = () => diaISO(new Date());

@@ -9,6 +9,7 @@ import { Historico } from './screens/Historico';
 import { Hoje } from './screens/Hoje';
 import { Lancar } from './screens/Lancar';
 import { Recebimentos } from './screens/Recebimentos';
+import { Convenios } from './screens/Convenios';
 import { Resumo } from './screens/Resumo';
 
 function Logo() {
@@ -199,6 +200,8 @@ function Telas({ nome, sair, repo }: { nome: string; sair: () => void; repo: Rep
       return <Historico id={rota.id ?? ''} />;
     case 'recebimentos':
       return <Recebimentos q={rota.q} />;
+    case 'convenios':
+      return <Convenios />;
     case 'senha':
       return <NovaSenha repo={repo} pronto={() => voltar('mes')} cancelar={() => voltar('mes')} />;
     case 'mes':

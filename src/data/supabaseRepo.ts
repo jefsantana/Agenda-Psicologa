@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Atendimento, Lancamento, Paciente, Repo, SalvarAtendimento } from './types';
+import type { Atendimento, Convenio, Lancamento, Paciente, Repo, SalvarAtendimento } from './types';
 
 const PAGINA = 1000;
 
@@ -20,6 +20,7 @@ function normalizar(row: Record<string, unknown>): Atendimento {
     tipo: row.tipo as Atendimento['tipo'],
     status: row.status as Atendimento['status'],
     valor: num(row.valor),
+    convenio_id: (row.convenio_id as string | null) ?? null,
     created_at: row.created_at as string,
     lancamento: lanc ? { ...lanc, valor: num(lanc.valor) ?? 0 } : null
   };
@@ -147,7 +148,7 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
     async listarPacientes() {
       const { data, error } = await sb
         .from('pacientes')
-        .select('id, nome, telefone, ativo, created_at')
+        .select('id, nome, telefone, convenio_id, ativo, created_at')
         .order('nome');
       falhou(error);
       return (data ?? []) as Paciente[];
@@ -156,27 +157,55 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       if (p.id) {
         const { data, error } = await sb
           .from('pacientes')
-          .update({ nome: p.nome, telefone: p.telefone })
+          .update({ nome: p.nome, convenio_id: p.convenio_id })
           .eq('id', p.id)
-          .select('id, nome, telefone, ativo, created_at')
+          .select('id, nome, telefone, convenio_id, ativo, created_at')
           .single();
         falhou(error);
         return data as Paciente;
       }
       const { data, error } = await sb
         .from('pacientes')
-        .insert({ nome: p.nome, telefone: p.telefone, status: 'ativo' })
-        .select('id, nome, telefone, ativo, created_at')
+        .insert({ nome: p.nome, convenio_id: p.convenio_id, status: 'ativo' })
+        .select('id, nome, telefone, convenio_id, ativo, created_at')
         .single();
       falhou(error);
       return data as Paciente;
+    },
+    async excluirPaciente(id) {
+      // As sessões levam junto as cobranças; prontuário vai junto com a cliente.
+      const r1 = await sb.from('unimed_lancamentos').delete().eq('paciente_id', id);
+      falhou(r1.error);
+      const r2 = await sb.from('atendimentos').delete().eq('paciente_id', id);
+      falhou(r2.error);
+      const r3 = await sb.from('pacientes').delete().eq('id', id);
+      falhou(r3.error);
+    },
+    async listarConvenios() {
+      const { data, error } = await sb.from('convenios').select('id, nome, ativo, valor_sessao, prazo_repasse_dias').order('nome');
+      falhou(error);
+      return ((data ?? []) as Record<string, unknown>[]).map(
+        (c) => ({ ...c, valor_sessao: num(c.valor_sessao), prazo_repasse_dias: num(c.prazo_repasse_dias) }) as Convenio
+      );
+    },
+    async salvarConvenio(c) {
+      const campos = { nome: c.nome, valor_sessao: c.valor_sessao, prazo_repasse_dias: c.prazo_repasse_dias, ativo: true };
+      const q = c.id ? sb.from('convenios').update(campos).eq('id', c.id) : sb.from('convenios').insert(campos);
+      const { data, error } = await q.select('id, nome, ativo, valor_sessao, prazo_repasse_dias').single();
+      falhou(error);
+      const x = data as Record<string, unknown>;
+      return { ...x, valor_sessao: num(x.valor_sessao), prazo_repasse_dias: num(x.prazo_repasse_dias) } as Convenio;
+    },
+    async removerConvenio(id) {
+      const { error } = await sb.from('convenios').update({ ativo: false }).eq('id', id);
+      falhou(error);
     },
     async listarAtendimentos(de, ate) {
       const todos: Atendimento[] = [];
       for (let pag = 0; ; pag++) {
         const { data, error } = await sb
           .from('atendimentos')
-          .select('id, paciente_id, inicio, fim, tipo, status, valor, created_at, lancamentos(id, atendimento_id, valor, vencimento, pago_em, forma)')
+          .select('id, paciente_id, convenio_id, inicio, fim, tipo, status, valor, created_at, lancamentos(id, atendimento_id, valor, vencimento, pago_em, forma)')
           .gte('inicio', de)
           .lt('inicio', ate)
           .order('inicio')
@@ -195,7 +224,7 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
         p_inicio: a.inicio,
         p_fim: a.fim,
         p_tipo: a.tipo,
-        p_convenio_id: null,
+        p_convenio_id: a.convenio_id ?? null,
         p_valor: a.valor,
         p_status: a.status
       });
