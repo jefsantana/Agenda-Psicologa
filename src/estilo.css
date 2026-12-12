@@ -277,3 +277,11 @@ button.card { font: inherit; }
 .grade-legenda { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; flex-wrap: wrap; }
 .grade-legenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-left: 6px; }
 .grade-legenda i.marcada { background: #D9B8F2; } .grade-legenda i.ok { background: #8FD9A8; } .grade-legenda i.falta { background: #FFA08C; }
+/* Clientes: separar particular e convênio. */
+.abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #EDEDED; padding: 4px; border-radius: 14px; }
+.aba { border: 0; background: transparent; border-radius: 11px; min-height: 42px; font: inherit; font-size: 14px; font-weight: 700; color: #444; }
+.aba b { font-weight: 800; color: #888; margin-left: 2px; }
+.aba.on { background: #fff; color: #820AD1; box-shadow: 0 2px 0 #DADADA; }
+.aba.on b { color: #820AD1; }
+.grupo-tit { margin-top: 10px; display: flex; gap: 6px; align-items: baseline; }
+.grupo-tit span { color: #999; font-weight: 600; }
