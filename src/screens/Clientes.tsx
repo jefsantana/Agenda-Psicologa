@@ -76,7 +76,7 @@ export function Clientes() {
         </section>
       </main>
       <Menu ativo="clientes" />
-      {nova && <NovaCliente fechar={() => setNova(false)} criada={(p) => ir(`cliente/${p.id}`)} />}
+      {nova && <NovaCliente comAgenda fechar={() => setNova(false)} criada={(p) => ir(`cliente/${p.id}`)} />}
     </>
   );
 }

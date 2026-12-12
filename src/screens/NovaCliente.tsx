@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import type { Paciente } from '../data/types';
 import { ir } from '../rotas';
-import { useDados } from '../store';
-import { brl, TAMANHO_PACOTE } from '../util';
+import { lancar, useDados } from '../store';
+import { brl, deDiaISO, diaISO, somarDias, TAMANHO_PACOTE } from '../util';
 
 /** Folha para criar ou editar uma cliente. Na edição, também dá para excluir. */
 export function NovaCliente({
   editar,
   fechar,
   criada,
-  excluida
+  excluida,
+  comAgenda
 }: {
   editar?: Paciente;
   fechar: () => void;
   criada?: (p: Paciente) => void;
   excluida?: () => void;
+  /** Mostra os dias das sessões no mesmo cadastro (botão Nova em Clientes). */
+  comAgenda?: boolean;
 }) {
   const { repo, recarregar, convenios, convenio, atendimentos } = useDados();
   const [nome, setNome] = useState(editar?.nome ?? '');
@@ -22,6 +25,23 @@ export function NovaCliente({
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
+  const [dias, setDias] = useState<{ dia: string; hora: string }[]>([]);
+  const agenda = comAgenda && !editar;
+
+  // Cada dia novo fica uma semana depois do último, no mesmo horário.
+  function maisDias(n: number) {
+    setDias((lista) => {
+      const nova = [...lista];
+      for (let i = 0; i < n; i++) {
+        const ultimo = nova[nova.length - 1];
+        nova.push(ultimo ? { dia: diaISO(somarDias(deDiaISO(ultimo.dia), 7)), hora: ultimo.hora } : { dia: diaISO(new Date()), hora: '' });
+      }
+      return nova;
+    });
+  }
+  // O horário do primeiro dia vale para os outros que ainda estavam iguais a ele.
+  const mudarDia = (i: number, campo: 'dia' | 'hora', v: string) =>
+    setDias((l) => l.map((o, j) => (j === i || (campo === 'hora' && i === 0 && o.hora === l[0].hora) ? { ...o, [campo]: v } : o)));
 
   // Convênios da lista, mais o atual da cliente se ele tiver sido removido.
   const atual = convenio(editar?.convenio_id);
@@ -33,9 +53,26 @@ export function NovaCliente({
       setErro('Escreva o nome da cliente.');
       return;
     }
+    if (agenda && dias.some((d) => !/^\d{2}:\d{2}$/.test(d.hora))) {
+      setErro('Escolha o horário de cada dia.');
+      return;
+    }
     setSalvando(true);
     try {
       const p = await repo.salvarPaciente({ id: editar?.id, nome: nome.trim(), convenio_id: convId });
+      if (agenda && dias.length) {
+        await lancar(repo, {
+          atendimento: null,
+          pacienteId: p.id,
+          convenioId: convId,
+          dia: dias[0].dia,
+          hora: dias[0].hora,
+          valor: null,
+          resultado: 'agendar',
+          cobrarFalta: false,
+          outrosDias: dias.slice(1)
+        });
+      }
       await recarregar();
       criada?.(p);
       fechar();
@@ -123,9 +160,32 @@ export function NovaCliente({
           </button>
         </div>
 
+        {agenda && (
+          <div className="coluna" style={{ gap: 8 }}>
+            <span className="rotulo">Sessões</span>
+            {dias.map((d, i) => (
+              <div key={i} className="outro-dia">
+                <label className="campo">
+                  Dia
+                  <input type="date" value={d.dia} onChange={(e) => e.target.value && mudarDia(i, 'dia', e.target.value)} />
+                </label>
+                <label className="campo">
+                  Horário
+                  <input type="time" value={d.hora} onChange={(e) => mudarDia(i, 'hora', e.target.value)} />
+                </label>
+                <button type="button" className="redondo press" aria-label="Tirar este dia" onClick={() => setDias((l) => l.filter((_, j) => j !== i))}>×</button>
+              </div>
+            ))}
+            <div className="dois" style={{ gap: 8 }}>
+              <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Adicionar dia</button>
+              <button type="button" className="chip press" onClick={() => maisDias(dias.length ? 3 : 4)}>{dias.length ? '+ 3 semanas seguidas' : '+ 4 semanas seguidas'}</button>
+            </div>
+          </div>
+        )}
+
         {erro && <p className="erro-msg">{erro}</p>}
         <button type="button" className="btn prim press" disabled={salvando} onClick={salvar}>
-          {salvando ? 'Salvando…' : 'Salvar'}
+          {salvando ? 'Salvando…' : agenda && dias.length ? `Salvar e marcar ${dias.length} ${dias.length === 1 ? 'sessão' : 'sessões'}` : 'Salvar'}
         </button>
         {editar && (
           <button type="button" className="btn link txt-erro" style={{ justifyContent: 'center' }} onClick={() => setConfirmar(true)}>
