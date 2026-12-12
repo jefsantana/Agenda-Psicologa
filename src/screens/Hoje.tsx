@@ -29,6 +29,10 @@ export function Hoje({ nome }: { nome: string }) {
 
   const faltas = doDia.filter((a) => a.status === 'falta').length;
   const reag = doDia.filter((a) => a.status === 'remarcar').length;
+  const desm = doDia.filter((a) => a.status === 'cancelado').length;
+  const atendidas = doDia.filter((a) => a.status === 'realizado').length;
+  const aAtender = doDia.filter(pendente).length;
+  const proxima = [...doDia].sort((x, y) => x.inicio.localeCompare(y.inicio)).find((a) => pendente(a) && new Date(a.fim).getTime() > agora.getTime());
   const resumo = [
     `${doDia.length} na agenda`,
     faltas ? `${faltas} ${faltas === 1 ? 'falta' : 'faltas'}` : '',
@@ -89,6 +93,29 @@ export function Hoje({ nome }: { nome: string }) {
             <strong>{brl(totalAReceber)}</strong>
           </Link>
         </div>
+
+        <Link to={`agenda?dia=${diaISO(agora)}`} className="card-bloco agenda-hoje" aria="Abrir a agenda de hoje">
+          <span className="entre">
+            <span className="coluna" style={{ gap: 0 }}>
+              <span style={{ fontSize: 13, color: 'var(--cinza)' }}>Agenda de hoje</span>
+              <strong style={{ fontSize: 30, fontWeight: 700 }}>
+                {doDia.length} {doDia.length === 1 ? 'sessão' : 'sessões'}
+              </strong>
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>ver agenda ›</span>
+          </span>
+          <span className="quatro">
+            <span className="numero"><strong>{atendidas}</strong><span>{atendidas === 1 ? 'atendida' : 'atendidas'}</span></span>
+            <span className="numero"><strong>{aAtender}</strong><span>a atender</span></span>
+            <span className="numero"><strong>{faltas}</strong><span>{faltas === 1 ? 'falta' : 'faltas'}</span></span>
+            <span className="numero"><strong>{reag + desm}</strong><span>remarcou ou desmarcou</span></span>
+          </span>
+          {proxima && (
+            <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>
+              Próxima: {hora(proxima.inicio)} · {paciente(proxima.paciente_id)?.nome ?? 'Cliente'}
+            </span>
+          )}
+        </Link>
 
         {fechados.map((c) => {
           const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';

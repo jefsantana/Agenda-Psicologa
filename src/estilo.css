@@ -223,3 +223,8 @@ button.card { font: inherit; }
 .circulo.on { background: #D2A5FF; border-color: #D2A5FF; color: #2A0B45; box-shadow: 0 2px 0 #9B6BC9; }
 .dia.sel .n { background: #D2A5FF; color: #2A0B45; box-shadow: 0 3px 0 #9B6BC9; }
 .btn.claro.txt-erro { color: #8C2F1E; }
+/* Cartão "Agenda de hoje" */
+.agenda-hoje { display: flex; flex-direction: column; gap: 12px; padding: 16px; text-decoration: none; color: #FFFFFF; border-radius: 18px; }
+.agenda-hoje .numero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: rgba(255,255,255,.08); text-align: center; }
+.agenda-hoje .numero strong { font-size: 22px; font-weight: 700; color: #D2A5FF; }
+.agenda-hoje .numero span { font-size: 11px; line-height: 1.2; color: #CDB8E0; }
