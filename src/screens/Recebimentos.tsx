@@ -121,7 +121,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
               {andamento.map((c) => {
                 const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
                 return (
-                  <button key={c.chave} type="button" className="item press" style={{ width: '100%', textAlign: 'left', font: 'inherit', background: 'none', border: 0, borderTop: '1px solid rgba(255,255,255,.12)', color: 'inherit' }} onClick={() => ir(`cliente/${c.paciente_id}`)}>
+                  <button key={c.chave} type="button" className="item press" style={{ width: '100%', textAlign: 'left', font: 'inherit', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', color: 'inherit' }} onClick={() => ir(`cliente/${c.paciente_id}`)}>
                     <Avatar nome={nomeP} />
                     <span className="cresce coluna" style={{ gap: 4 }}>
                       <span style={{ fontWeight: 500 }}>{nomeP}</span>
