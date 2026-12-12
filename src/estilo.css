@@ -254,3 +254,26 @@ button.card { font: inherit; }
 .feito-icone { width: 96px; height: 96px; border-radius: 50%; background: #E8F6EC; color: #2F8F57; font-size: 52px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 12px auto 0; }
 .feito-txt { font-size: 19px; font-weight: 700; text-align: center; color: #111; }
 .feito-pacote { font-size: 16px; text-align: center; color: #555; }
+/* Agenda em grade semanal, como a folha de papel. */
+.agenda-grade { gap: 12px; }
+.agenda-titulo { font-size: 24px; font-weight: 800; letter-spacing: 1px; color: #2A0B45; }
+.semana-titulo { position: relative; flex: 1; text-align: center; font-size: 16px; font-weight: 700; color: #333; padding: 10px 4px; border-radius: 12px; }
+.semana-titulo input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+.grade { display: grid; gap: 2px; background: #E9E9E9; border: 1px solid #E0E0E0; border-radius: 12px; overflow: hidden; }
+.grade-cab { background: #820AD1; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; min-height: 40px; }
+.grade-cab b { font-size: 11px; font-weight: 800; letter-spacing: .5px; }
+.grade-cab span { font-size: 11px; color: #E9DDF5; }
+.grade-cab.hoje { background: #2A0B45; }
+.grade-cab.hora-cab { background: #E4E4E4; color: #555; font-size: 10px; font-weight: 800; }
+.grade-hora { background: #fff; font-size: 11px; font-weight: 600; color: #666; display: flex; align-items: center; justify-content: center; min-height: 44px; }
+.grade-vazia { background: #fff; border: 0; min-height: 44px; padding: 0; }
+.grade-vazia:active { background: #F1E6FB; }
+.grade-cel { background: #fff; display: flex; flex-direction: column; gap: 2px; padding: 2px; min-height: 44px; }
+.grade-sessao { flex: 1; min-height: 38px; border: 0; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 700; padding: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.grade-sessao small { font-size: 10px; font-weight: 600; opacity: .8; }
+.grade-sessao.marcada { background: #F1E6FB; color: #820AD1; }
+.grade-sessao.ok { background: #E8F6EC; color: #2F6B47; }
+.grade-sessao.falta { background: #FDECE8; color: #8C2F1E; }
+.grade-legenda { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; flex-wrap: wrap; }
+.grade-legenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-left: 6px; }
+.grade-legenda i.marcada { background: #D9B8F2; } .grade-legenda i.ok { background: #8FD9A8; } .grade-legenda i.falta { background: #FFA08C; }

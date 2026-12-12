@@ -1,124 +1,163 @@
-import { useEffect, useMemo } from 'react';
-import { Link, Menu, Voltar } from '../comum';
-import { IcDir, IcEsq, IcMais, IcZap } from '../icones';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { Menu, Voltar } from '../comum';
+import type { Atendimento } from '../data/types';
+import { IcDir, IcEsq } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { deDiaISO, diaISO, etiqueta, hora, inicioDoMes, linkWhatsApp, mesCapital, mesmoDia, nomeDia, pendente, proximaDaCliente } from '../util';
+import { deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, nomeMes, pad, primeiroNome, somarDias } from '../util';
+
+/*
+ * Agenda em grade semanal, como a folha de papel do Jef:
+ * horários à esquerda, segunda a sexta em colunas, uma semana por vez.
+ */
+
+const SIGLAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+const HORA_INI = 8;
+const HORA_FIM = 21;
+
+function segundaDe(d: Date): Date {
+  const i = inicioDoDia(d);
+  const dia = i.getDay();
+  return somarDias(i, dia === 0 ? -6 : 1 - dia);
+}
+
+function tom(a: Atendimento): string {
+  if (a.status === 'realizado') return 'ok';
+  if (a.status === 'falta') return 'falta';
+  return 'marcada';
+}
 
 export function Agenda({ diaSel }: { diaSel: string | null }) {
-  const { atendimentos, paciente, pacoteDe, cobrir } = useDados();
+  const { atendimentos, paciente, cobrir } = useDados();
   const hoje = new Date();
   const sel = diaSel ? deDiaISO(diaSel) : hoje;
-  const mes = inicioDoMes(sel);
-  useEffect(() => cobrir(mes), [mes.getTime()]); // eslint-disable-line
+  const seg = segundaDe(sel);
+  useEffect(() => cobrir(seg), [seg.getTime()]); // eslint-disable-line
 
-  const porDia = useMemo(() => {
-    const m = new Map<string, number>();
-    atendimentos.forEach((a) => {
-      if (a.status === 'cancelado' || a.status === 'remarcar') return;
-      const k = diaISO(new Date(a.inicio));
-      m.set(k, (m.get(k) ?? 0) + 1);
-    });
-    return m;
-  }, [atendimentos]);
+  // Sessões da semana (sem as canceladas e as que mudaram de dia).
+  const daSemana = useMemo(() => {
+    const fim = somarDias(seg, 7);
+    return atendimentos
+      .filter((a) => {
+        const d = new Date(a.inicio);
+        return d >= seg && d < fim && a.status !== 'cancelado' && a.status !== 'remarcar';
+      })
+      .sort((a, b) => a.inicio.localeCompare(b.inicio));
+  }, [atendimentos, seg.getTime()]); // eslint-disable-line
 
-  const celulas: (Date | null)[] = [];
-  for (let i = 0; i < mes.getDay(); i++) celulas.push(null);
-  const ultimo = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
-  for (let d = 1; d <= ultimo; d++) celulas.push(new Date(mes.getFullYear(), mes.getMonth(), d));
+  // Segunda a sexta; sábado e domingo só se tiver sessão.
+  const dias: Date[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = somarDias(seg, i);
+    const fimDeSemana = i >= 5;
+    if (!fimDeSemana || daSemana.some((a) => mesmoDia(new Date(a.inicio), d))) dias.push(d);
+  }
 
-  const lista = atendimentos.filter((a) => mesmoDia(new Date(a.inicio), sel));
+  // Das 8h às 21h; abre mais linhas se tiver sessão fora disso.
+  let hIni = HORA_INI;
+  let hFim = HORA_FIM;
+  daSemana.forEach((a) => {
+    const h = new Date(a.inicio).getHours();
+    hIni = Math.min(hIni, h);
+    hFim = Math.max(hFim, h);
+  });
+  const horas: number[] = [];
+  for (let h = hIni; h <= hFim; h++) horas.push(h);
+
+  const celula = (d: Date, h: number) => daSemana.filter((a) => mesmoDia(new Date(a.inicio), d) && new Date(a.inicio).getHours() === h);
+
   const trocar = (d: Date) => location.replace(`#/agenda?dia=${diaISO(d)}`);
-  const mudarMes = (n: number) => trocar(new Date(mes.getFullYear(), mes.getMonth() + n, 1));
+  const sexta = somarDias(seg, 4);
+  const titulo =
+    seg.getMonth() === sexta.getMonth()
+      ? `${seg.getDate()} a ${sexta.getDate()} de ${nomeMes(seg.getMonth())}`
+      : `${seg.getDate()} de ${nomeMes(seg.getMonth())} a ${sexta.getDate()} de ${nomeMes(sexta.getMonth())}`;
 
   return (
     <>
-      <main className="tela">
+      <main className="tela agenda-grade">
         <header className="entre">
-          <div className="linha">
-            <Voltar />
-            <h1 className="titulo-m">
-              {mesCapital(mes.getMonth())} <em style={{ fontWeight: 500 }}>{mes.getFullYear()}</em>
-            </h1>
-          </div>
-          <div className="linha" style={{ gap: 6 }}>
-            <button type="button" className="redondo press" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
-              <IcEsq />
-            </button>
-            <button type="button" className="redondo press" aria-label="Próximo mês" onClick={() => mudarMes(1)}>
-              <IcDir />
-            </button>
-          </div>
+          <Voltar />
+          <h1 className="agenda-titulo">AGENDA</h1>
+          <span style={{ width: 44 }} />
         </header>
 
-        <section className="card-bloco mes">
-          <div className="semana" aria-hidden="true">
-            {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((l, i) => (
-              <span key={i}>{l}</span>
-            ))}
-          </div>
-          <div className="dias">
-            {celulas.map((d, i) =>
-              d ? (
-                <button
-                  key={i}
-                  type="button"
-                  className={'dia' + (mesmoDia(d, sel) ? ' sel' : '') + (mesmoDia(d, hoje) ? ' hoje' : '')}
-                  aria-label={`${d.getDate()} de ${mesCapital(d.getMonth()).toLowerCase()}${porDia.get(diaISO(d)) ? `, ${porDia.get(diaISO(d))} sessões` : ''}`}
-                  aria-pressed={mesmoDia(d, sel)}
-                  onClick={() => trocar(d)}
-                >
-                  <span className="n">{d.getDate()}</span>
-                  <span className={'ponto' + (porDia.get(diaISO(d)) && !mesmoDia(d, sel) ? ' tem' : '')} />
-                </button>
-              ) : (
-                <span key={i} />
-              )
-            )}
-          </div>
-        </section>
+        <div className="entre" style={{ gap: 8 }}>
+          <button type="button" className="redondo press" aria-label="Semana anterior" onClick={() => trocar(somarDias(seg, -7))}>
+            <IcEsq />
+          </button>
+          <label className="semana-titulo press">
+            {titulo}
+            <input type="date" aria-label="Ir para outra data" value={diaISO(sel)} onChange={(e) => e.target.value && trocar(deDiaISO(e.target.value))} />
+          </label>
+          <button type="button" className="redondo press" aria-label="Próxima semana" onClick={() => trocar(somarDias(seg, 7))}>
+            <IcDir />
+          </button>
+        </div>
+        {!dias.some((d) => mesmoDia(d, hoje)) && (
+          <button type="button" className="link-roxo" style={{ alignSelf: 'center', marginTop: -6 }} onClick={() => trocar(hoje)}>
+            Voltar para esta semana
+          </button>
+        )}
 
-        <section className="coluna">
-          <div className="entre" style={{ padding: '0 4px', alignItems: 'baseline' }}>
-            <h2 style={{ fontSize: 17, fontWeight: 600 }}>
-              {mesmoDia(sel, hoje) ? 'Hoje, ' : ''}
-              {nomeDia(sel)}, {sel.getDate()}/{String(sel.getMonth() + 1).padStart(2, '0')}
-            </h2>
-            <span className="detalhe">{lista.length ? `${lista.length} ${lista.length === 1 ? 'sessão' : 'sessões'}` : ''}</span>
-          </div>
-          {lista.length === 0 && <p className="vazio">Nenhuma sessão neste dia.</p>}
-          <div className="coluna" style={{ gap: 6 }}>
-            {lista.map((a) => {
-              const p = paciente(a.paciente_id);
-              const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null, pacoteDe(a.id));
-              const zap = p && pendente(a) && new Date(a.inicio) >= new Date(new Date().setHours(0, 0, 0, 0)) ? linkWhatsApp(p, a) : null;
-              return (
-                <div key={a.id} className="card">
-                  <button type="button" className="linha cresce" style={{ border: 'none', background: 'none', padding: 0, textAlign: 'left', minHeight: 44 }} onClick={() => ir(`lancar?at=${a.id}`)}>
-                    <span style={{ width: 44, fontSize: 14, fontWeight: 600, color: 'var(--cinza)' }} className={a.status === 'remarcar' || a.status === 'cancelado' ? 'riscado' : ''}>
-                      {hora(a.inicio)}
-                    </span>
-                    <span className="nome cresce">{p?.nome ?? 'Cliente'}</span>
-                    <span className={'txt-' + et.tom} style={{ fontSize: 13, fontWeight: 600 }}>
-                      {et.texto}
-                    </span>
-                  </button>
-                  {zap && (
-                    <a href={zap} target="_blank" rel="noreferrer" className="redondo" style={{ color: '#1E9E47', flex: 'none' }} aria-label={`Lembrar ${p?.nome} no WhatsApp`}>
-                      <IcZap />
-                    </a>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        <div className="grade" style={{ gridTemplateColumns: `46px repeat(${dias.length}, 1fr)` }}>
+          <div className="grade-cab hora-cab">HORA</div>
+          {dias.map((d) => (
+            <div key={diaISO(d)} className={'grade-cab' + (mesmoDia(d, hoje) ? ' hoje' : '')}>
+              <b>{SIGLAS[d.getDay()]}</b>
+              <span>{d.getDate()}</span>
+            </div>
+          ))}
+
+          {horas.map((h) => (
+            <Linha key={h} h={h}>
+              {dias.map((d) => {
+                const lista = celula(d, h);
+                const hh = `${pad(h)}:00`;
+                if (lista.length === 0)
+                  return (
+                    <button
+                      key={diaISO(d)}
+                      type="button"
+                      className="grade-vazia"
+                      aria-label={`Marcar ${SIGLAS[d.getDay()].toLowerCase()} ${d.getDate()} às ${hh}`}
+                      onClick={() => ir(`lancar?dia=${diaISO(d)}&hora=${hh}`)}
+                    />
+                  );
+                return (
+                  <div key={diaISO(d)} className="grade-cel">
+                    {lista.map((a) => {
+                      const p = paciente(a.paciente_id);
+                      const hr = hora(a.inicio);
+                      return (
+                        <button key={a.id} type="button" className={'grade-sessao ' + tom(a)} onClick={() => ir(`lancar?at=${a.id}`)}>
+                          {primeiroNome(p?.nome ?? 'Cliente')}
+                          {!hr.endsWith(':00') && <small>{hr}</small>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </Linha>
+          ))}
+        </div>
+
+        <p className="grade-legenda">
+          <i className="marcada" /> Marcada <i className="ok" /> Atendida <i className="falta" /> Faltou
+        </p>
         <div style={{ height: 70 }} />
       </main>
-      <Link to={`lancar?dia=${diaISO(sel)}`} className="fab press" aria="Lançar sessão neste dia">
-        <IcMais t={24} />
-      </Link>
       <Menu ativo="" />
+    </>
+  );
+}
+
+function Linha({ h, children }: { h: number; children: ReactNode }) {
+  return (
+    <>
+      <div className="grade-hora">{pad(h)}:00</div>
+      {children}
     </>
   );
 }

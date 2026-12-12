@@ -36,7 +36,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const [historia, setHistoria] = useState<Passo[]>([]);
   const [pacienteId, setPacienteId] = useState<string | null>(at?.paciente_id ?? q.get('p'));
   const [dia, setDia] = useState(diaInicial);
-  const [horaS, setHora] = useState(at ? hora(at.inicio) : '');
+  const [horaS, setHora] = useState(at ? hora(at.inicio) : q.get('hora') ?? '');
   const [valor, setValor] = useState('');
   const [trocar, setTrocar] = useState(false);
   const [modoQuando, setModoQuando] = useState<'agendar' | 'reag'>(r === 'reag' ? 'reag' : 'agendar');
@@ -112,7 +112,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     if (futuro) {
       setModoQuando('agendar');
       setNovoDia(dia);
-      setNovaHora('');
+      setNovaHora(q.get('hora') ?? '');
       ir('quando');
     } else ir('como');
   }
