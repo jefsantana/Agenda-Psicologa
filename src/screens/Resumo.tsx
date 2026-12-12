@@ -2,13 +2,11 @@ import { Menu } from '../comum';
 import { ir } from '../rotas';
 import { useDados } from '../store';
 import { brl, mesCapital } from '../util';
-import { useState } from 'react';
-import { Abre, doMes, mesDe, NavMes, pagoEm } from './Recebimentos';
+import { doMes, mesDe, NavMes, pagoEm } from './Recebimentos';
 
 export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
   const { atendimentos, repo, cobrancas, totalAReceber } = useDados();
   const mes = mesDe(q);
-  const [verSemanas, setVerSemanas] = useState(false);
   const anterior = new Date(mes.getFullYear(), mes.getMonth() - 1, 1);
 
   const doM = atendimentos.filter((a) => doMes(a, mes));
@@ -65,8 +63,8 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
           <div className="mini"><strong>{clientes}</strong><span>{clientes === 1 ? 'cliente' : 'clientes'}</span></div>
         </div>
 
-        <Abre titulo="Por semana" aberto={verSemanas} tocar={() => setVerSemanas(!verSemanas)} />
-        {verSemanas && <section className="card-bloco coluna" style={{ gap: 12, padding: 16 }}>
+        <section className="card-bloco coluna" style={{ gap: 12, padding: 16 }}>
+          <h2 className="rotulo">Por semana</h2>
           {usadas.map((v, i) => (
             <div key={i} className="coluna" style={{ gap: 4 }}>
               <div className="entre" style={{ fontSize: 13 }}>
@@ -76,7 +74,7 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
               <div className="barra"><div style={{ width: `${(v / maior) * 100}%` }} /></div>
             </div>
           ))}
-        </section>}
+        </section>
 
         <button type="button" className="btn claro press" onClick={() => ir('convenios')}>
           Convênios

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Menu } from '../comum';
+import { Menu } from '../comum';
 import { IcDir, IcEsq } from '../icones';
 import { ir } from '../rotas';
 import { receber, useDados } from '../store';
@@ -41,22 +41,11 @@ const noMes = (iso: string, mes: Date) => {
   return d.getFullYear() === mes.getFullYear() && d.getMonth() === mes.getMonth();
 };
 
-/** Título que abre e fecha uma lista. */
-export function Abre({ titulo, aberto, tocar }: { titulo: string; aberto: boolean; tocar: () => void }) {
-  return (
-    <button type="button" className="abre press" aria-expanded={aberto} onClick={tocar}>
-      <span>{titulo}</span>
-      <span aria-hidden="true">{aberto ? '▴' : '▾'}</span>
-    </button>
-  );
-}
-
 export function Recebimentos({ q }: { q: URLSearchParams }) {
   const { cobrancas, paciente, convenio, repo, recarregar, carregando, totalAReceber } = useDados();
   const [escolher, setEscolher] = useState<Cobranca | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [abrir, setAbrir] = useState<'' | 'andamento' | 'recebido'>('');
   const mes = mesDe(q);
 
   const abertos = cobrancas.filter(paraReceber).sort((a, b) => a.data.localeCompare(b.data));
@@ -111,7 +100,6 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
             const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
             return (
               <div key={c.chave} className="aviso-pacote">
-                <Avatar nome={nomeP} />
                 <span className="cresce coluna" style={{ gap: 0 }}>
                   <span style={{ fontWeight: 600 }}>{nomeP}</span>
                   <span className="detalhe">{titulo(c)}</span>
@@ -127,13 +115,12 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
 
         {andamento.length > 0 && (
           <section className="coluna" style={{ gap: 6 }}>
-            <Abre titulo={`Pacotes em andamento (${andamento.length})`} aberto={abrir === 'andamento'} tocar={() => setAbrir(abrir === 'andamento' ? '' : 'andamento')} />
-            {abrir === 'andamento' && <div className="lista">
+            <h2 className="rotulo">Pacotes em andamento</h2>
+            <div className="lista">
               {andamento.map((c) => {
                 const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
                 return (
                   <button key={c.chave} type="button" className="item press" style={{ width: '100%', textAlign: 'left', font: 'inherit', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', color: 'inherit' }} onClick={() => ir(`cliente/${c.paciente_id}`)}>
-                    <Avatar nome={nomeP} />
                     <span className="cresce coluna" style={{ gap: 4 }}>
                       <span style={{ fontWeight: 500 }}>{nomeP}</span>
                       <span className="detalhe">
@@ -144,20 +131,19 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                   </button>
                 );
               })}
-            </div>}
+            </div>
           </section>
         )}
 
         <section className="coluna" style={{ gap: 6 }}>
-          <Abre titulo={`Recebido em ${mesCapital(mes.getMonth()).toLowerCase()} (${recebidas.length})`} aberto={abrir === 'recebido'} tocar={() => setAbrir(abrir === 'recebido' ? '' : 'recebido')} />
-          {abrir === 'recebido' && recebidas.length === 0 && !carregando && <p className="nota">Nada recebido neste mês.</p>}
-          {abrir === 'recebido' && recebidas.length > 0 && <div className="lista">
+          <h2 className="rotulo">Recebido em {mesCapital(mes.getMonth()).toLowerCase()}</h2>
+          {recebidas.length === 0 && !carregando && <p className="nota">Nada recebido neste mês.</p>}
+          {recebidas.length > 0 && <div className="lista">
             {recebidas.map((c) => {
               const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
               const forma = c.sessoes[c.sessoes.length - 1].lancamento?.forma ?? null;
               return (
                 <div key={c.chave} className="item">
-                  <Avatar nome={nomeP} />
                   <span className="cresce coluna" style={{ gap: 0 }}>
                     <span style={{ fontWeight: 500 }}>{nomeP}</span>
                     <span className="detalhe">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Menu, Pill } from '../comum';
+import { Menu, Pill } from '../comum';
 import { IcMais } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
@@ -37,7 +37,6 @@ export function Clientes() {
             const tipo = convenio(p.convenio_id)?.nome ?? 'Particular';
             return (
               <button key={p.id} type="button" className="card press" onClick={() => ir(`cliente/${p.id}`)}>
-                <Avatar nome={p.nome} />
                 <span className="cresce coluna" style={{ gap: 0 }}>
                   <span className="nome">{p.nome}</span>
                   <span className="detalhe">{p.ativo ? tipo : `${tipo} · Inativa`}</span>

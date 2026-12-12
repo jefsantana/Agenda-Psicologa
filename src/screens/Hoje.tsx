@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Avatar, Link, Menu, Pill } from '../comum';
+import { Link, Menu, Pill } from '../comum';
 import { IcMais } from '../icones';
 import { ir } from '../rotas';
 import { desfazer, lancarRapido, useDados } from '../store';
@@ -11,8 +11,6 @@ export function Hoje({ nome }: { nome: string }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<string | null>(null);
-  const [verLancadas, setVerLancadas] = useState(false);
-  const [outro, setOutro] = useState<string | null>(null);
   const agora = new Date();
 
   const doDia = useMemo(() => atendimentos.filter((a) => mesmoDia(new Date(a.inicio), agora)), [atendimentos]); // eslint-disable-line
@@ -40,9 +38,6 @@ export function Hoje({ nome }: { nome: string }) {
     ...(faltas ? [[faltas, faltas === 1 ? 'falta' : 'faltas'] as [number, string]] : []),
     ...(reag + desm ? [[reag + desm, 'remarcou ou desmarcou'] as [number, string]] : [])
   ];
-  const visiveis = doDia.filter((a) => pendente(a) || a.id === foco?.id);
-  const lancadas = doDia.length - visiveis.length;
-  const proxima = [...doDia].sort((x, y) => x.inicio.localeCompare(y.inicio)).find((a) => pendente(a) && new Date(a.fim).getTime() > agora.getTime());
 
   async function rapido(a: Atendimento) {
     const v = valorDaSessao(a.paciente_id);
@@ -103,25 +98,18 @@ export function Hoje({ nome }: { nome: string }) {
                 {doDia.length} {doDia.length === 1 ? 'sessão' : 'sessões'}
               </strong>
             </span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>ver agenda ›</span>
           </span>
           <span className={numeros.length === 2 ? 'dois' : numeros.length === 3 ? 'tres' : 'quatro'}>
             {numeros.map(([n, t]) => (
               <span key={t} className="numero"><strong>{n}</strong><span>{t}</span></span>
             ))}
           </span>
-          {proxima && (
-            <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>
-              Próxima: {hora(proxima.inicio)} · {paciente(proxima.paciente_id)?.nome ?? 'Cliente'}
-            </span>
-          )}
         </Link>
 
         {fechados.map((c) => {
           const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
           return (
             <button key={c.chave} type="button" className="aviso-pacote press" onClick={() => ir('recebimentos')}>
-              <Avatar nome={nomeP} />
               <span className="cresce coluna" style={{ gap: 0 }}>
                 <span className="nome">Pacote de {nomeP} fechou</span>
                 <span className="detalhe">
@@ -136,7 +124,7 @@ export function Hoje({ nome }: { nome: string }) {
         {carregando && <div className="vazio">Carregando…</div>}
 
         <section className="coluna" style={{ gap: 6 }}>
-          {(verLancadas ? doDia : visiveis).map((a) => {
+          {doDia.map((a) => {
             const p = paciente(a.paciente_id);
             const nomeP = p?.nome ?? 'Cliente';
             const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null, pacoteDe(a.id));
@@ -148,7 +136,6 @@ export function Hoje({ nome }: { nome: string }) {
               return (
                 <div key={a.id} className="destaque">
                   <div className="linha">
-                    <Avatar nome={nomeP} />
                     <span className="cresce coluna" style={{ gap: 0 }}>
                       <span className="nome">{nomeP}</span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>
@@ -163,11 +150,6 @@ export function Hoje({ nome }: { nome: string }) {
                       <button type="button" className="btn prim press" disabled={ocupado} onClick={() => rapido(a)}>
                         Atendido
                       </button>
-                      {outro !== a.id ? (
-                        <button type="button" className="btn claro press" onClick={() => setOutro(a.id)}>
-                          Outro: faltou, reagendar ou desmarcou
-                        </button>
-                      ) : (
                       <div className="tres">
                         <button type="button" className="btn claro press txt-erro" onClick={() => ir(`lancar?at=${a.id}&r=falta`)}>
                           Faltou
@@ -179,7 +161,6 @@ export function Hoje({ nome }: { nome: string }) {
                           Desmarcou
                         </button>
                       </div>
-                      )}
                     </>
                   ) : (
                     <button type="button" className="btn link" disabled={ocupado} onClick={() => voltarAtras(a)}>
@@ -191,20 +172,14 @@ export function Hoje({ nome }: { nome: string }) {
             }
             return (
               <button key={a.id} type="button" className="card press" onClick={() => ir(`lancar?at=${a.id}`)}>
-                <Avatar nome={nomeP} />
                 <span className="cresce coluna" style={{ gap: 0 }}>
                   <span className="nome">{nomeP}</span>
                   <span className={'detalhe' + (a.status === 'remarcar' || a.status === 'cancelado' ? ' riscado' : '')}>{hora(a.inicio)}</span>
                 </span>
-                <Pill tom={et.tom}>{et.texto}</Pill>
+                {!pendente(a) && <Pill tom={et.tom}>{et.texto}</Pill>}
               </button>
             );
           })}
-          {lancadas > 0 && (
-            <button type="button" className="btn link" style={{ justifyContent: 'center' }} onClick={() => setVerLancadas(!verLancadas)}>
-              {verLancadas ? 'Esconder as já lançadas' : `Ver ${lancadas === 1 ? 'a 1 já lançada' : `as ${lancadas} já lançadas`}`}
-            </button>
-          )}
           {!carregando && doDia.length === 0 && <p className="vazio">Nenhuma sessão marcada para hoje.</p>}
         </section>
         <div style={{ flex: 1 }} />

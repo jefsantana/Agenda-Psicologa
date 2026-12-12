@@ -3,7 +3,7 @@ import { Avatar, Pill, Voltar } from '../comum';
 import { IcMais, IcZap } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { brl, dataGrupo, etiqueta, hora, linkWhatsApp, pendente, proximaDaCliente, ritmo, TAMANHO_PACOTE } from '../util';
+import { brl, dataGrupo, etiqueta, hora, linkWhatsApp, pendente, proximaDaCliente, TAMANHO_PACOTE } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 
@@ -49,7 +49,6 @@ export function Historico({ id }: { id: string }) {
         <div className="coluna cresce" style={{ gap: 2 }}>
           <h1 className="titulo-m">{p.nome}</h1>
           <span className="sub">{tipoTxt}</span>
-          <span className="detalhe">{ritmo(p, atendimentos)}</span>
           {deve > 0 && <span className="txt-roxo" style={{ fontSize: 14, fontWeight: 600 }}>A receber: {brl(deve)}</span>}
         </div>
       </section>
