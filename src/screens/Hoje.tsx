@@ -11,6 +11,8 @@ export function Hoje({ nome }: { nome: string }) {
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<string | null>(null);
+  const [verLancadas, setVerLancadas] = useState(false);
+  const [outro, setOutro] = useState<string | null>(null);
   const agora = new Date();
 
   const doDia = useMemo(() => atendimentos.filter((a) => mesmoDia(new Date(a.inicio), agora)), [atendimentos]); // eslint-disable-line
@@ -32,12 +34,15 @@ export function Hoje({ nome }: { nome: string }) {
   const desm = doDia.filter((a) => a.status === 'cancelado').length;
   const atendidas = doDia.filter((a) => a.status === 'realizado').length;
   const aAtender = doDia.filter(pendente).length;
+  const numeros: [number, string][] = [
+    [atendidas, atendidas === 1 ? 'atendida' : 'atendidas'],
+    [aAtender, 'a atender'],
+    ...(faltas ? [[faltas, faltas === 1 ? 'falta' : 'faltas'] as [number, string]] : []),
+    ...(reag + desm ? [[reag + desm, 'remarcou ou desmarcou'] as [number, string]] : [])
+  ];
+  const visiveis = doDia.filter((a) => pendente(a) || a.id === foco?.id);
+  const lancadas = doDia.length - visiveis.length;
   const proxima = [...doDia].sort((x, y) => x.inicio.localeCompare(y.inicio)).find((a) => pendente(a) && new Date(a.fim).getTime() > agora.getTime());
-  const resumo = [
-    `${doDia.length} na agenda`,
-    faltas ? `${faltas} ${faltas === 1 ? 'falta' : 'faltas'}` : '',
-    reag ? `${reag} ${reag === 1 ? 'reagendada' : 'reagendadas'}` : ''
-  ].filter(Boolean).join(' · ');
 
   async function rapido(a: Atendimento) {
     const v = valorDaSessao(a.paciente_id);
@@ -73,14 +78,10 @@ export function Hoje({ nome }: { nome: string }) {
     <>
       <main className="tela">
         <header className="coluna" style={{ gap: 2 }}>
-          <Link to={`agenda?dia=${diaISO(agora)}`} className="sub" aria="Abrir a agenda">
-            <span style={{ color: 'var(--cinza)', textDecoration: 'none' }}>{dataLonga(agora)} · </span>
-            <span style={{ fontWeight: 600 }}>ver agenda ›</span>
-          </Link>
+          <span className="sub" style={{ color: 'var(--cinza)' }}>{dataLonga(agora)}</span>
           <h1 className="titulo">
             {saudacao(agora)}, <em>{primeiroNome(nome)}</em>
           </h1>
-          <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>{doDia.length ? resumo : 'Nenhuma sessão hoje'}</span>
         </header>
 
         <div className="dois" style={{ paddingBottom: 6 }}>
@@ -104,11 +105,10 @@ export function Hoje({ nome }: { nome: string }) {
             </span>
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>ver agenda ›</span>
           </span>
-          <span className="quatro">
-            <span className="numero"><strong>{atendidas}</strong><span>{atendidas === 1 ? 'atendida' : 'atendidas'}</span></span>
-            <span className="numero"><strong>{aAtender}</strong><span>a atender</span></span>
-            <span className="numero"><strong>{faltas}</strong><span>{faltas === 1 ? 'falta' : 'faltas'}</span></span>
-            <span className="numero"><strong>{reag + desm}</strong><span>remarcou ou desmarcou</span></span>
+          <span className={numeros.length === 2 ? 'dois' : numeros.length === 3 ? 'tres' : 'quatro'}>
+            {numeros.map(([n, t]) => (
+              <span key={t} className="numero"><strong>{n}</strong><span>{t}</span></span>
+            ))}
           </span>
           {proxima && (
             <span style={{ fontSize: 14, color: 'var(--texto-2)' }}>
@@ -136,7 +136,7 @@ export function Hoje({ nome }: { nome: string }) {
         {carregando && <div className="vazio">Carregando…</div>}
 
         <section className="coluna" style={{ gap: 6 }}>
-          {doDia.map((a) => {
+          {(verLancadas ? doDia : visiveis).map((a) => {
             const p = paciente(a.paciente_id);
             const nomeP = p?.nome ?? 'Cliente';
             const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null, pacoteDe(a.id));
@@ -163,6 +163,11 @@ export function Hoje({ nome }: { nome: string }) {
                       <button type="button" className="btn prim press" disabled={ocupado} onClick={() => rapido(a)}>
                         Atendido
                       </button>
+                      {outro !== a.id ? (
+                        <button type="button" className="btn claro press" onClick={() => setOutro(a.id)}>
+                          Outro: faltou, reagendar ou desmarcou
+                        </button>
+                      ) : (
                       <div className="tres">
                         <button type="button" className="btn claro press txt-erro" onClick={() => ir(`lancar?at=${a.id}&r=falta`)}>
                           Faltou
@@ -174,6 +179,7 @@ export function Hoje({ nome }: { nome: string }) {
                           Desmarcou
                         </button>
                       </div>
+                      )}
                     </>
                   ) : (
                     <button type="button" className="btn link" disabled={ocupado} onClick={() => voltarAtras(a)}>
@@ -194,6 +200,11 @@ export function Hoje({ nome }: { nome: string }) {
               </button>
             );
           })}
+          {lancadas > 0 && (
+            <button type="button" className="btn link" style={{ justifyContent: 'center' }} onClick={() => setVerLancadas(!verLancadas)}>
+              {verLancadas ? 'Esconder as já lançadas' : `Ver ${lancadas === 1 ? 'a 1 já lançada' : `as ${lancadas} já lançadas`}`}
+            </button>
+          )}
           {!carregando && doDia.length === 0 && <p className="vazio">Nenhuma sessão marcada para hoje.</p>}
         </section>
         <div style={{ flex: 1 }} />

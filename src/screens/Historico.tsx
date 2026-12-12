@@ -6,11 +6,9 @@ import { useDados } from '../store';
 import { brl, dataGrupo, etiqueta, hora, linkWhatsApp, pendente, proximaDaCliente, ritmo, TAMANHO_PACOTE } from '../util';
 import { NovaCliente } from './NovaCliente';
 
-type Filtro = 'tudo' | 'faltas' | 'reag';
 
 export function Historico({ id }: { id: string }) {
   const { paciente, atendimentos, carregando, convenio, cobrancas, deveDe, pacoteDe } = useDados();
-  const [filtro, setFiltro] = useState<Filtro>('tudo');
   const [editar, setEditar] = useState(false);
   const p = paciente(id);
 
@@ -29,15 +27,13 @@ export function Historico({ id }: { id: string }) {
   const proxima = dela.filter((a) => a.inicio > agora && pendente(a)).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null;
   const feitas = dela.filter((a) => a.status === 'realizado').length;
   const faltas = dela.filter((a) => a.status === 'falta').length;
-  const reags = dela.filter((a) => a.status === 'remarcar').length;
-  const desm = dela.filter((a) => a.status === 'cancelado').length;
   const deve = deveDe(id);
   const conv = convenio(p.convenio_id);
   const aberto = !conv ? cobrancas.find((c) => c.paciente_id === id && c.tipo === 'pacote' && !c.fechada) : undefined;
   const tipoTxt = conv ? `Convênio ${conv.nome}` : `Particular · pacote: ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões`;
   const zap = linkWhatsApp(p, proxima);
 
-  const lista = passadas.filter((a) => (filtro === 'faltas' ? a.status === 'falta' : filtro === 'reag' ? a.status === 'remarcar' : true));
+  const lista = passadas;
 
   return (
     <main className="tela">
@@ -58,11 +54,9 @@ export function Historico({ id }: { id: string }) {
         </div>
       </section>
 
-      <section className="quatro">
+      <section className="dois">
         <div className="mini"><strong>{feitas}</strong><span>sessões</span></div>
         <div className="mini"><strong>{faltas}</strong><span>{faltas === 1 ? 'falta' : 'faltas'}</span></div>
-        <div className="mini"><strong>{reags}</strong><span>reagendou</span></div>
-        <div className="mini"><strong>{desm}</strong><span>desmarcou</span></div>
       </section>
 
       {proxima && (
@@ -83,14 +77,6 @@ export function Historico({ id }: { id: string }) {
           <IcZap /> Mandar mensagem no WhatsApp
         </a>
       )}
-
-      <div className="chips">
-        {([['tudo', 'Tudo'], ['faltas', 'Faltas'], ['reag', 'Reagendamentos']] as [Filtro, string][]).map(([f, rot]) => (
-          <button key={f} type="button" className={'chip press' + (filtro === f ? ' on' : '')} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>
-            {rot}
-          </button>
-        ))}
-      </div>
 
       <section className="lista">
         {lista.map((a) => {

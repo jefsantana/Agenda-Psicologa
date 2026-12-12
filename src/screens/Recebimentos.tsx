@@ -41,11 +41,22 @@ const noMes = (iso: string, mes: Date) => {
   return d.getFullYear() === mes.getFullYear() && d.getMonth() === mes.getMonth();
 };
 
+/** Título que abre e fecha uma lista. */
+export function Abre({ titulo, aberto, tocar }: { titulo: string; aberto: boolean; tocar: () => void }) {
+  return (
+    <button type="button" className="abre press" aria-expanded={aberto} onClick={tocar}>
+      <span>{titulo}</span>
+      <span aria-hidden="true">{aberto ? '▴' : '▾'}</span>
+    </button>
+  );
+}
+
 export function Recebimentos({ q }: { q: URLSearchParams }) {
   const { cobrancas, paciente, convenio, repo, recarregar, carregando, totalAReceber } = useDados();
   const [escolher, setEscolher] = useState<Cobranca | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [abrir, setAbrir] = useState<'' | 'andamento' | 'recebido'>('');
   const mes = mesDe(q);
 
   const abertos = cobrancas.filter(paraReceber).sort((a, b) => a.data.localeCompare(b.data));
@@ -116,8 +127,8 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
 
         {andamento.length > 0 && (
           <section className="coluna" style={{ gap: 6 }}>
-            <h2 className="rotulo">Pacotes em andamento</h2>
-            <div className="lista">
+            <Abre titulo={`Pacotes em andamento (${andamento.length})`} aberto={abrir === 'andamento'} tocar={() => setAbrir(abrir === 'andamento' ? '' : 'andamento')} />
+            {abrir === 'andamento' && <div className="lista">
               {andamento.map((c) => {
                 const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
                 return (
@@ -133,14 +144,14 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                   </button>
                 );
               })}
-            </div>
+            </div>}
           </section>
         )}
 
         <section className="coluna" style={{ gap: 6 }}>
-          <h2 className="rotulo">Recebido em {mesCapital(mes.getMonth()).toLowerCase()}</h2>
-          {recebidas.length === 0 && !carregando && <p className="nota">Nada recebido neste mês.</p>}
-          <div className="lista">
+          <Abre titulo={`Recebido em ${mesCapital(mes.getMonth()).toLowerCase()} (${recebidas.length})`} aberto={abrir === 'recebido'} tocar={() => setAbrir(abrir === 'recebido' ? '' : 'recebido')} />
+          {abrir === 'recebido' && recebidas.length === 0 && !carregando && <p className="nota">Nada recebido neste mês.</p>}
+          {abrir === 'recebido' && recebidas.length > 0 && <div className="lista">
             {recebidas.map((c) => {
               const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
               const forma = c.sessoes[c.sessoes.length - 1].lancamento?.forma ?? null;
@@ -163,7 +174,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                 </div>
               );
             })}
-          </div>
+          </div>}
         </section>
       </main>
 

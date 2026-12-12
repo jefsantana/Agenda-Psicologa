@@ -3,11 +3,11 @@ import { Avatar, Menu, Pill } from '../comum';
 import { IcMais } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { brl, ritmo } from '../util';
+import { brl } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 export function Clientes() {
-  const { pacientes, atendimentos, carregando, deveDe, convenio } = useDados();
+  const { pacientes, carregando, deveDe, convenio } = useDados();
   const [busca, setBusca] = useState('');
   const [nova, setNova] = useState(false);
 
@@ -40,9 +40,9 @@ export function Clientes() {
                 <Avatar nome={p.nome} />
                 <span className="cresce coluna" style={{ gap: 0 }}>
                   <span className="nome">{p.nome}</span>
-                  <span className="detalhe">{tipo} · {p.ativo ? ritmo(p, atendimentos) : 'Inativa'}</span>
+                  <span className="detalhe">{p.ativo ? tipo : `${tipo} · Inativa`}</span>
                 </span>
-                {deve > 0 ? <Pill tom="roxo">{brl(deve)}</Pill> : p.ativo ? <Pill tom="ok">Em dia</Pill> : null}
+                {deve > 0 && <Pill tom="roxo">{brl(deve)}</Pill>}
               </button>
             );
           })}
