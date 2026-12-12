@@ -230,3 +230,27 @@ button.card { font: inherit; }
 .outro-dia { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 8px; align-items: end; }
 .outro-dia .redondo { width: 48px; height: 48px; font-size: 22px; }
 .detalhe.txt-erro { color: #8C2F1E; }
+/* Lançar passo a passo: uma pergunta por vez, botões grandes. */
+.passo-a-passo { gap: 18px; }
+.pergunta { font-size: 30px; font-weight: 800; color: var(--texto); letter-spacing: -.5px; }
+.pergunta-sub { font-size: 16px; color: var(--cinza); }
+.grande-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 68px;
+  padding: 0 20px; border-radius: 18px; border: 1px solid #E4E4E4; background: #fff; color: #111;
+  font: inherit; font-size: 20px; font-weight: 700; text-align: left;
+  box-shadow: 0 4px 0 #DADADA, 0 8px 14px -8px rgba(0,0,0,.15);
+}
+.grande-btn small { font-size: 15px; font-weight: 600; color: #777; }
+.grande-btn.txt-roxo { color: #820AD1; }
+.grande-btn.verde { background: #E8F6EC; border-color: #8FD9A8; box-shadow: 0 4px 0 #BFE6CB; }
+.grande-btn.vermelho { background: #FDECE8; border-color: #FFA08C; box-shadow: 0 4px 0 #F3C4B8; }
+.grande-btn.roxo { background: #820AD1; border-color: #820AD1; color: #fff; box-shadow: 0 4px 0 #5C0794; }
+.grande-btn.roxo small { color: #E9DDF5; }
+.grande-btn:disabled { opacity: .6; }
+.bola { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 17px; font-weight: 800; color: #fff; flex: none; }
+.verde .bola { background: #2F8F57; } .vermelho .bola { background: #C0442A; } .bola.cinza { background: #999; }
+.resumo-linha { font-size: 16px; color: #444; margin-top: 6px; }
+.link-roxo { background: none; border: 0; padding: 4px 0; color: #820AD1; font: inherit; font-weight: 700; }
+.feito-icone { width: 96px; height: 96px; border-radius: 50%; background: #E8F6EC; color: #2F8F57; font-size: 52px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 12px auto 0; }
+.feito-txt { font-size: 19px; font-weight: 700; text-align: center; color: #111; }
+.feito-pacote { font-size: 16px; text-align: center; color: #555; }

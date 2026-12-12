@@ -1,50 +1,64 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Voltar } from '../comum';
 import type { Atendimento, Paciente } from '../data/types';
+import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
 import { lancar, useDados, type Resultado } from '../store';
-import { brl, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, pendente, somarDias, TAMANHO_PACOTE, valorDeSempre } from '../util';
+import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, paraReceber, pendente, primeiroNome, somarDias, TAMANHO_PACOTE, valorDeSempre } from '../util';
 import { NovaCliente } from './NovaCliente';
 
-const RESULTADOS: [Resultado, string][] = [
-  ['ok', 'Atendido'],
-  ['falta', 'Faltou'],
-  ['reag', 'Reagendou'],
-  ['desm', 'Desmarcou']
-];
+/*
+ * Lançar sessão, uma pergunta por vez (pedido do Jef: simples como para uma criança).
+ * Com quem? → Como foi? → (Cobrar a falta? | Para quando? | Cancelar?) → Salvo!
+ */
 
-function resultadoDe(a: Atendimento): Resultado {
-  switch (a.status) {
-    case 'realizado': return 'ok';
-    case 'falta': return 'falta';
-    case 'remarcar': return 'reag';
-    case 'cancelado': return 'desm';
-    default: return new Date(a.inicio) > somarDias(inicioDoDia(new Date()), 1) ? 'agendar' : 'ok';
-  }
-}
+type Passo = 'quem' | 'como' | 'falta' | 'quando' | 'cancelar' | 'salvo';
+type Dia = { dia: string; hora: string };
+
+const horaOk = (h: string) => /^\d{2}:\d{2}$/.test(h);
+const quandoTxt = (d: string, h: string) => `${dataGrupo(deDiaISO(d))}${h ? ' · ' + h : ''}`;
 
 export function Lancar({ q }: { q: URLSearchParams }) {
-  const { atendimentos, pacientes, paciente, convenio, cobrancas, pacoteDe, repo, recarregar, carregando } = useDados();
+  const { atendimentos, pacientes, paciente, convenio, cobrancas, repo, recarregar, carregando } = useDados();
   const at = q.get('at') ? atendimentos.find((a) => a.id === q.get('at')) ?? null : null;
   const hoje = new Date();
   const diaInicial = q.get('dia') ?? (at ? diaISO(new Date(at.inicio)) : diaISO(hoje));
+  const r = q.get('r');
 
+  const passoInicial = (): Passo => {
+    if (!q.get('at') && !q.get('p')) return 'quem';
+    if (r === 'falta') return 'falta';
+    if (r === 'reag') return 'quando';
+    if (r === 'desm') return 'cancelar';
+    return 'como';
+  };
+
+  const [passo, setPasso] = useState<Passo>(passoInicial);
+  const [historia, setHistoria] = useState<Passo[]>([]);
   const [pacienteId, setPacienteId] = useState<string | null>(at?.paciente_id ?? q.get('p'));
   const [dia, setDia] = useState(diaInicial);
   const [horaS, setHora] = useState(at ? hora(at.inicio) : '');
-  const [valor, setValor] = useState<string>('');
-  const futuro = deDiaISO(dia) > inicioDoDia(hoje);
-  const [resultado, setResultado] = useState<Resultado>(() =>
-    (q.get('r') as Resultado) ?? (at ? resultadoDe(at) : deDiaISO(diaInicial) > inicioDoDia(hoje) ? 'agendar' : 'ok')
-  );
-  const [cobrar, setCobrar] = useState(at?.status === 'falta' ? !!at.lancamento : true);
+  const [valor, setValor] = useState('');
+  const [trocar, setTrocar] = useState(false);
+  const [modoQuando, setModoQuando] = useState<'agendar' | 'reag'>(r === 'reag' ? 'reag' : 'agendar');
   const [novoDia, setNovoDia] = useState(diaISO(somarDias(deDiaISO(diaInicial), 7)));
   const [novaHora, setNovaHora] = useState(at ? hora(at.inicio) : '');
-  const [outros, setOutros] = useState<{ dia: string; hora: string }[]>([]);
-  const [verTodas, setVerTodas] = useState(false);
+  const [outros, setOutros] = useState<Dia[]>([]);
+  const [feito, setFeito] = useState<{ res: Resultado; texto: string; ultimo: Dia } | null>(null);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+
+  const ir = (p: Passo) => {
+    setErro(null);
+    setHistoria((h) => [...h, passo]);
+    setPasso(p);
+  };
+  const atras = () => {
+    setErro(null);
+    if (passo === 'salvo' || historia.length === 0) return voltar('hoje');
+    setPasso(historia[historia.length - 1]);
+    setHistoria((h) => h.slice(0, -1));
+  };
 
   // Quando a sessão chega do banco depois da tela abrir.
   useEffect(() => {
@@ -52,15 +66,13 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     setPacienteId(at.paciente_id);
     setHora(hora(at.inicio));
     setNovaHora(hora(at.inicio));
-    if (!q.get('r')) setResultado(resultadoDe(at));
-    if (at.status === 'falta') setCobrar(!!at.lancamento);
   }, [at?.id]); // eslint-disable-line
 
-  // Valor: o da sessão, ou o de sempre da cliente.
+  // Valor: o da sessão, ou o de sempre da cliente (ou do convênio).
   useEffect(() => {
     if (!pacienteId) return;
     const conv = convenio(paciente(pacienteId)?.convenio_id);
-    const v = at?.lancamento?.valor ?? at?.valor ?? (conv ? conv.valor_sessao ?? valorDeSempre(pacienteId, atendimentos) : valorDeSempre(pacienteId, atendimentos));
+    const v = at?.lancamento?.valor ?? at?.valor ?? conv?.valor_sessao ?? valorDeSempre(pacienteId, atendimentos);
     setValor(v ? String(v) : '');
   }, [pacienteId, at?.id]); // eslint-disable-line
 
@@ -72,230 +84,320 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   }, [at, pacienteId, dia, atendimentos]);
 
   useEffect(() => {
-    if (marcada && !at) setHora(hora(marcada.inicio));
+    if (marcada && !at) {
+      setHora(hora(marcada.inicio));
+      setNovaHora(hora(marcada.inicio));
+    }
   }, [marcada?.id]); // eslint-disable-line
 
-  // Clientes sugeridas: as do dia escolhido primeiro.
-  const doDia = atendimentos.filter((a) => mesmoDia(new Date(a.inicio), deDiaISO(dia)) && a.status !== 'cancelado');
-  const sugeridas: Paciente[] = [];
+  const escolhida = pacienteId ? paciente(pacienteId) : undefined;
+  const nome = escolhida ? primeiroNome(escolhida.nome) : '';
+  const conv = convenio(escolhida?.convenio_id);
+  const futuro = deDiaISO(dia) > inicioDoDia(hoje);
+  const valorNum = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : null;
+
+  // Com quem? Quem tem sessão no dia aparece primeiro, com o horário.
+  const doDia = atendimentos
+    .filter((a) => mesmoDia(new Date(a.inicio), deDiaISO(dia)) && a.status !== 'cancelado')
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const primeiras: { p: Paciente; h: string }[] = [];
   doDia.forEach((a) => {
     const p = paciente(a.paciente_id);
-    if (p && !sugeridas.includes(p)) sugeridas.push(p);
+    if (p && !primeiras.some((x) => x.p.id === p.id)) primeiras.push({ p, h: hora(a.inicio) });
   });
-  const escolhida = pacienteId ? paciente(pacienteId) : undefined;
-  if (escolhida && !sugeridas.includes(escolhida)) sugeridas.unshift(escolhida);
-  const chips = verTodas || sugeridas.length === 0 ? pacientes.filter((p) => p.ativo || p.id === pacienteId) : sugeridas;
+  const resto = pacientes.filter((p) => p.ativo && !primeiras.some((x) => x.p.id === p.id)).sort((a, b) => a.nome.localeCompare(b.nome));
 
-  const conv = convenio(escolhida?.convenio_id);
-  const vSempre = pacienteId ? (conv?.valor_sessao ?? valorDeSempre(pacienteId, atendimentos)) : null;
-  // Particular: em que ponto do pacote esta sessão entra.
-  const jaNoPacote = marcada ? pacoteDe(marcada.id) : undefined;
-  const aberto = pacienteId && !conv ? cobrancas.find((c) => c.paciente_id === pacienteId && c.tipo === 'pacote' && !c.fechada) : undefined;
-  const posNova = jaNoPacote ? jaNoPacote.pos : (aberto?.sessoes.length ?? 0) + 1;
-  let dica = 'Escolha a cliente.';
-  if (escolhida) {
-    const partes: string[] = [];
-    if (marcada) partes.push(`Sessão ${mesmoDia(new Date(marcada.inicio), hoje) ? 'de hoje' : 'marcada'} às ${hora(marcada.inicio)}.`);
-    if (marcada && !pendente(marcada) && !at) partes.push('Já foi lançada.');
-    partes.push(conv ? `Convênio ${conv.nome}.` : `Particular: pacote de ${TAMANHO_PACOTE} sessões.`);
-    partes.push(vSempre ? `Valor da sessão: ${brl(vSempre)}.` : 'Primeira sessão: informe o valor.');
-    dica = partes.join(' ');
+  function escolher(p: Paciente) {
+    setPacienteId(p.id);
+    if (futuro) {
+      setModoQuando('agendar');
+      setNovoDia(dia);
+      setNovaHora('');
+      ir('quando');
+    } else ir('como');
   }
 
-  const conflito =
-    resultado === 'reag' && pacienteId
-      ? atendimentos.find((a) => a.paciente_id === pacienteId && a.id !== marcada?.id && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(novoDia))) ?? null
-      : null;
-  // Outros dias: sugere uma semana depois do último, no mesmo horário.
+  // Outros dias: uma semana depois do último, no mesmo horário.
   function maisDias(n: number) {
     setOutros((lista) => {
       const nova = [...lista];
       for (let i = 0; i < n; i++) {
-        const ultimo = nova.length ? nova[nova.length - 1] : { dia: resultado === 'reag' ? novoDia : dia, hora: resultado === 'reag' ? novaHora : horaS };
+        const ultimo = nova.length ? nova[nova.length - 1] : { dia: novoDia, hora: novaHora };
         nova.push({ dia: diaISO(somarDias(deDiaISO(ultimo.dia), 7)), hora: ultimo.hora });
       }
       return nova;
     });
   }
-  const mudarOutro = (i: number, campo: 'dia' | 'hora', v: string) => setOutros((lista) => lista.map((o, j) => (j === i ? { ...o, [campo]: v } : o)));
-  const tirarOutro = (i: number) => setOutros((lista) => lista.filter((_, j) => j !== i));
-  const choque = (o: { dia: string }, i: number) =>
-    o.dia === dia ||
-    outros.some((x, j) => j < i && x.dia === o.dia) ||
-    (!!pacienteId && atendimentos.some((a) => a.paciente_id === pacienteId && a.id !== marcada?.id && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(o.dia))));
-  const nOutros = outros.length;
-  const txtOutros = nOutros ? ` E marca mais ${nOutros} ${nOutros === 1 ? 'dia' : 'dias'} na agenda.` : '';
-  const valorNum = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : 0;
-  const cobravel = resultado === 'ok' || (resultado === 'falta' && cobrar);
-  let notaPacote = '';
-  if (escolhida && cobravel) {
-    if (conv) notaPacote = ' Fica a receber do convênio.';
-    else if (posNova >= TAMANHO_PACOTE) {
-      const total = (jaNoPacote ? jaNoPacote.cobranca.valor - (jaNoPacote.cobranca.sessoes.find((x) => x.id === marcada?.id)?.lancamento?.valor ?? 0) : aberto?.valor ?? 0) + (Number.isFinite(valorNum) ? valorNum : 0);
-      notaPacote = ` É a ${TAMANHO_PACOTE}ª sessão: fecha o pacote, e o app avisa para receber ${brl(total)}.`;
-    } else notaPacote = ` Sessão ${posNova} de ${TAMANHO_PACOTE} do pacote. Recebe quando fechar as ${TAMANHO_PACOTE}.`;
-  }
-  const notasBase: Record<Resultado, string> = {
-    agendar: nOutros ? `Marca ${nOutros + 1} sessões na agenda.` : 'Fica marcada na agenda.',
-    ok: 'Fica no histórico como sessão feita.' + notaPacote,
-    falta: cobrar ? 'Fica no histórico como falta cobrada (conta no pacote).' + notaPacote : 'Fica no histórico como falta, sem cobrança.',
-    reag: 'A sessão muda para a nova data. O histórico guarda a data antiga.',
-    desm: 'Fica no histórico como desmarcada, sem cobrança.'
-  };
-  const nota = notasBase[resultado] + (resultado === 'agendar' ? '' : txtOutros);
+  const mudarOutro = (i: number, campo: keyof Dia, v: string) => setOutros((l) => l.map((o, j) => (j === i ? { ...o, [campo]: v } : o)));
+  const tirarOutro = (i: number) => setOutros((l) => l.filter((_, j) => j !== i));
+  const jaTem = (d: string, ignorar?: string) =>
+    !!pacienteId && atendimentos.some((a) => a.paciente_id === pacienteId && a.id !== ignorar && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(d)));
 
-  async function salvar() {
+  async function salvar(res: Resultado, cobrar = true) {
     setErro(null);
-    if (!pacienteId) return setErro('Escolha a cliente.');
-    if (!/^\d{2}:\d{2}$/.test(horaS)) return setErro('Informe o horário.');
-    const num = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : null;
-    if (num !== null && (!Number.isFinite(num) || num < 0)) return setErro('O valor não parece certo.');
-    if (resultado === 'reag' && !/^\d{2}:\d{2}$/.test(novaHora)) return setErro('Informe o novo horário.');
-    if (outros.some((o) => !/^\d{2}:\d{2}$/.test(o.hora))) return setErro('Informe o horário de cada dia a mais.');
+    if (!pacienteId) return setErro('Escolha a pessoa.');
+    const precisaValor = res === 'ok' || (res === 'falta' && cobrar);
+    if (res !== 'agendar' && !horaOk(horaS)) {
+      setTrocar(true);
+      if (passo !== 'como') setPasso('como');
+      return setErro('Falta o horário da sessão.');
+    }
+    if (precisaValor && (valorNum === null || !Number.isFinite(valorNum) || valorNum < 0)) {
+      setTrocar(true);
+      if (passo !== 'como') setPasso('como');
+      return setErro('Falta o valor da sessão.');
+    }
+    if ((res === 'agendar' || res === 'reag') && !horaOk(novaHora)) return setErro('Escolha o horário.');
+    if (outros.some((o) => !horaOk(o.hora))) return setErro('Escolha o horário de cada dia.');
     setSalvando(true);
     try {
+      const agendar = res === 'agendar';
       await lancar(repo, {
-        atendimento: marcada,
+        atendimento: agendar ? null : marcada,
         pacienteId,
         convenioId: escolhida?.convenio_id ?? null,
-        dia,
-        hora: horaS,
-        valor: num,
-        resultado,
+        dia: agendar ? novoDia : dia,
+        hora: agendar ? novaHora : horaS,
+        valor: precisaValor ? valorNum : null,
+        resultado: res,
         cobrarFalta: cobrar,
         novoDia,
         novaHora,
-        outrosDias: outros
+        outrosDias: agendar || res === 'reag' ? outros : []
       });
       await recarregar();
-      voltar('hoje');
+      const todos = res === 'agendar' || res === 'reag' ? [{ dia: novoDia, hora: novaHora }, ...outros] : [];
+      const ultimo = todos.length ? todos[todos.length - 1] : { dia, hora: horaS };
+      const textos: Record<Resultado, string> = {
+        ok: `Sessão de ${nome} atendida.`,
+        falta: cobrar ? `Falta de ${nome}, cobrada.` : `Falta de ${nome}, sem cobrança.`,
+        desm: `Sessão de ${nome} cancelada.`,
+        reag: `Sessão de ${nome} mudou para ${quandoTxt(novoDia, novaHora)}.`,
+        agendar: todos.length > 1 ? `${todos.length} sessões de ${nome} marcadas.` : `Sessão de ${nome} marcada para ${quandoTxt(novoDia, novaHora)}.`
+      };
+      if (todos.length > 1 && res === 'reag') textos.reag += ` E mais ${todos.length - 1} marcadas.`;
+      setFeito({ res, texto: textos[res], ultimo });
+      setOutros([]);
+      setHistoria([]);
+      setPasso('salvo');
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
+    } finally {
       setSalvando(false);
     }
   }
 
+  function marcarProxima() {
+    const base = feito?.ultimo ?? { dia, hora: horaS };
+    setModoQuando('agendar');
+    setNovoDia(diaISO(somarDias(deDiaISO(base.dia), 7)));
+    setNovaHora(base.hora);
+    setOutros([]);
+    setPasso('quando');
+  }
+
+  // Pacote da cliente agora (depois de salvar).
+  let pacoteTxt = '';
+  if (escolhida && !conv && feito && ['ok', 'falta'].includes(feito.res)) {
+    const aberto = cobrancas.find((c) => c.paciente_id === escolhida.id && c.tipo === 'pacote' && !c.fechada);
+    const pronto = cobrancas.find((c) => c.paciente_id === escolhida.id && c.tipo === 'pacote' && paraReceber(c));
+    if (aberto) pacoteTxt = `Pacote de ${nome}: ${aberto.sessoes.length} de ${TAMANHO_PACOTE}`;
+    else if (pronto) pacoteTxt = `Pacote completo! Já pode receber ${brl(pronto.valor)}.`;
+  }
+
   if (q.get('at') && !at && carregando) return <main className="tela"><div className="vazio">Carregando…</div></main>;
 
+  const titulo: Record<Passo, string> = {
+    quem: 'Com quem?',
+    como: 'Como foi?',
+    falta: 'Cobrar a falta?',
+    quando: modoQuando === 'reag' ? 'Para quando?' : 'Que dia?',
+    cancelar: 'Cancelar a sessão?',
+    salvo: 'Salvo!'
+  };
+  const sub: Partial<Record<Passo, string>> = {
+    como: escolhida?.nome,
+    falta: `${nome} faltou`,
+    quando: modoQuando === 'reag' ? `Nova data para ${nome}` : `Marcar sessão de ${nome}`,
+    cancelar: escolhida ? `${nome} · ${quandoTxt(dia, horaS)}` : ''
+  };
+
   return (
-    <main className="tela" style={{ gap: 16 }}>
-      <header className="linha" style={{ gap: 8 }}>
-        <Voltar />
-        <h1 className="titulo-m">
-          {resultado === 'agendar' ? 'Agendar' : 'Lançar'} <em>sessão</em>
-        </h1>
-      </header>
-
-      <section className="coluna">
-        <h2 className="rotulo">Quem?</h2>
-        <div className="chips">
-          {chips.map((p) => (
-            <button key={p.id} type="button" className={'chip press' + (p.id === pacienteId ? ' on' : '')} aria-pressed={p.id === pacienteId} disabled={!!at} onClick={() => setPacienteId(p.id)}>
-              {p.nome}
-            </button>
-          ))}
-          {!at && !verTodas && sugeridas.length > 0 && pacientes.length > sugeridas.length && (
-            <button type="button" className="chip press" onClick={() => setVerTodas(true)}>
-              + Outra
-            </button>
-          )}
-          {!at && (
-            <button type="button" className="chip press txt-roxo" onClick={() => setCriando(true)}>
-              + Nova cliente
-            </button>
-          )}
-        </div>
-        <p className="detalhe">{dica}</p>
-      </section>
-
-      <section className="tres" style={{ gap: 10 }}>
-        <label className="campo">
-          Dia
-          <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} />
-        </label>
-        <label className="campo">
-          Horário
-          <input type="time" value={horaS} onChange={(e) => setHora(e.target.value)} />
-        </label>
-        <label className="campo">
-          Valor (R$)
-          <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="180" />
-        </label>
-      </section>
-
-      <section className="coluna">
-        <h2 className="rotulo">O que aconteceu?</h2>
-        <div className="dois" style={{ gap: 8 }}>
-          {RESULTADOS.map(([id, rot]) => (
-            <button key={id} type="button" className={'opcao press' + (resultado === id ? ' on' : '')} aria-pressed={resultado === id} onClick={() => setResultado(id)}>
-              {rot}
-            </button>
-          ))}
-        </div>
-        <button type="button" className={'opcao press' + (resultado === 'agendar' ? ' on' : '')} aria-pressed={resultado === 'agendar'} onClick={() => setResultado('agendar')}>
-          {futuro ? 'Só agendar' : 'Ainda vai acontecer (só agendar)'}
+    <main className="tela passo-a-passo">
+      <header className="linha" style={{ gap: 10 }}>
+        <button type="button" className="voltar press" aria-label="Voltar" onClick={atras}>
+          <IcVoltar />
         </button>
-      </section>
+      </header>
+      <div className="coluna" style={{ gap: 4 }}>
+        <h1 className="pergunta">{titulo[passo]}</h1>
+        {sub[passo] && <p className="pergunta-sub">{sub[passo]}</p>}
+      </div>
 
-      {resultado === 'falta' && (
-        <section className="coluna">
-          <h2 className="rotulo">Cobrar a falta?</h2>
-          <div className="dois" style={{ gap: 8 }}>
-            <button type="button" className={'chip press' + (cobrar ? ' on' : '')} onClick={() => setCobrar(true)}>Sim, cobrar</button>
-            <button type="button" className={'chip press' + (!cobrar ? ' on' : '')} onClick={() => setCobrar(false)}>Não cobrar</button>
-          </div>
+      {passo === 'quem' && (
+        <section className="coluna" style={{ gap: 12 }}>
+          {primeiras.map(({ p, h }) => (
+            <button key={p.id} type="button" className="grande-btn press" onClick={() => escolher(p)}>
+              <span>{p.nome}</span>
+              <small>{h}</small>
+            </button>
+          ))}
+          {primeiras.length > 0 && resto.length > 0 && <h2 className="rotulo" style={{ marginTop: 8 }}>Outras pessoas</h2>}
+          {resto.map((p) => (
+            <button key={p.id} type="button" className="grande-btn press" onClick={() => escolher(p)}>
+              <span>{p.nome}</span>
+            </button>
+          ))}
+          <button type="button" className="grande-btn press txt-roxo" onClick={() => setCriando(true)}>
+            <span>+ Nova pessoa</span>
+          </button>
         </section>
       )}
 
-      {resultado === 'reag' && (
-        <section className="dois" style={{ gap: 10 }}>
-          <label className="campo">
-            Nova data
-            <input type="date" value={novoDia} onChange={(e) => e.target.value && setNovoDia(e.target.value)} />
-          </label>
-          <label className="campo">
-            Novo horário
-            <input type="time" value={novaHora} onChange={(e) => setNovaHora(e.target.value)} />
-          </label>
-        </section>
-      )}
+      {passo === 'como' && (
+        <section className="coluna" style={{ gap: 12 }}>
+          <button type="button" className="grande-btn verde press" disabled={salvando} onClick={() => salvar('ok')}>
+            <span>Atendido</span>
+            <i className="bola">✓</i>
+          </button>
+          <button type="button" className="grande-btn vermelho press" disabled={salvando} onClick={() => ir('falta')}>
+            <span>Faltou</span>
+            <i className="bola">!</i>
+          </button>
+          {marcada && (
+            <>
+              <button type="button" className="grande-btn press" onClick={() => { setModoQuando('reag'); setNovoDia(diaISO(somarDias(deDiaISO(dia), 7))); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
+                <span>Mudou o dia</span>
+                <i className="bola cinza">→</i>
+              </button>
+              <button type="button" className="grande-btn press" onClick={() => ir('cancelar')}>
+                <span>Cancelou</span>
+                <i className="bola cinza">✕</i>
+              </button>
+            </>
+          )}
+          <button type="button" className="grande-btn press txt-roxo" onClick={() => { setModoQuando('agendar'); setNovoDia(diaISO(somarDias(deDiaISO(dia), 7))); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
+            <span>Marcar outro dia</span>
+          </button>
 
-      {resultado === 'reag' && conflito && (
-        <p className="erro-msg">Essa cliente já tem sessão em {novoDia.split('-').reverse().slice(0, 2).join('/')} às {hora(conflito.inicio)}. Confira a nova data.</p>
-      )}
-
-      <section className="coluna">
-        <h2 className="rotulo">{resultado === 'agendar' ? 'Mais dias' : 'Agendar as próximas'}</h2>
-        {outros.map((o, i) => (
-          <div key={i} className="coluna" style={{ gap: 4 }}>
-            <div className="outro-dia">
+          {trocar || !horaOk(horaS) || !valor ? (
+            <div className="tres" style={{ gap: 10, marginTop: 8 }}>
               <label className="campo">
                 Dia
-                <input type="date" value={o.dia} onChange={(e) => e.target.value && mudarOutro(i, 'dia', e.target.value)} />
+                <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} />
               </label>
               <label className="campo">
                 Horário
-                <input type="time" value={o.hora} onChange={(e) => mudarOutro(i, 'hora', e.target.value)} />
+                <input type="time" value={horaS} onChange={(e) => setHora(e.target.value)} />
               </label>
-              <button type="button" className="redondo press" aria-label="Tirar este dia" onClick={() => tirarOutro(i)}>×</button>
+              <label className="campo">
+                Valor (R$)
+                <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="180" />
+              </label>
             </div>
-            {choque(o, i) && <p className="detalhe txt-erro">Essa cliente já tem sessão nesse dia. Confira a data.</p>}
-          </div>
-        ))}
-        <div className="dois" style={{ gap: 8 }}>
-          <button type="button" className="chip press txt-roxo" onClick={() => maisDias(1)}>+ Adicionar outro dia</button>
-          <button type="button" className="chip press txt-roxo" onClick={() => maisDias(3)}>+ 3 semanas seguidas</button>
-        </div>
-      </section>
+          ) : (
+            <p className="resumo-linha">
+              {mesmoDia(deDiaISO(dia), hoje) ? 'Hoje' : dataGrupo(deDiaISO(dia))} · {horaS} · {brl(valorNum ?? 0)}{' '}
+              <button type="button" className="link-roxo" onClick={() => setTrocar(true)}>Trocar</button>
+            </p>
+          )}
+        </section>
+      )}
 
-      <p className="nota">{nota}</p>
+      {passo === 'falta' && (
+        <section className="coluna" style={{ gap: 12 }}>
+          <button type="button" className="grande-btn roxo press" disabled={salvando} onClick={() => salvar('falta', true)}>
+            <span>Sim, cobrar</span>
+          </button>
+          <button type="button" className="grande-btn press" disabled={salvando} onClick={() => salvar('falta', false)}>
+            <span>Não cobrar</span>
+          </button>
+        </section>
+      )}
+
+      {passo === 'cancelar' && (
+        <section className="coluna" style={{ gap: 12 }}>
+          <button type="button" className="grande-btn vermelho press" disabled={salvando} onClick={() => salvar('desm')}>
+            <span>Sim, cancelou</span>
+          </button>
+          <button type="button" className="grande-btn press" onClick={atras}>
+            <span>Não, voltar</span>
+          </button>
+        </section>
+      )}
+
+      {passo === 'quando' && (
+        <section className="coluna" style={{ gap: 12 }}>
+          <div className="dois" style={{ gap: 10 }}>
+            <label className="campo">
+              Dia
+              <input type="date" value={novoDia} onChange={(e) => e.target.value && setNovoDia(e.target.value)} />
+            </label>
+            <label className="campo">
+              Horário
+              <input type="time" value={novaHora} onChange={(e) => setNovaHora(e.target.value)} />
+            </label>
+          </div>
+          {jaTem(novoDia, marcada?.id) && <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>}
+
+          {outros.map((o, i) => (
+            <div key={i} className="coluna" style={{ gap: 4 }}>
+              <div className="outro-dia">
+                <label className="campo">
+                  Dia
+                  <input type="date" value={o.dia} onChange={(e) => e.target.value && mudarOutro(i, 'dia', e.target.value)} />
+                </label>
+                <label className="campo">
+                  Horário
+                  <input type="time" value={o.hora} onChange={(e) => mudarOutro(i, 'hora', e.target.value)} />
+                </label>
+                <button type="button" className="redondo press" aria-label="Tirar este dia" onClick={() => tirarOutro(i)}>×</button>
+              </div>
+              {(jaTem(o.dia) || o.dia === novoDia || outros.some((x, j) => j < i && x.dia === o.dia)) && (
+                <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>
+              )}
+            </div>
+          ))}
+
+          <div className="dois" style={{ gap: 8 }}>
+            <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Outro dia</button>
+            <button type="button" className="chip press" onClick={() => maisDias(3)}>+ 3 semanas</button>
+          </div>
+
+          <button type="button" className="grande-btn roxo press" disabled={salvando} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
+            <span>{salvando ? 'Salvando…' : outros.length ? `Marcar ${outros.length + 1} sessões` : 'Marcar'}</span>
+          </button>
+        </section>
+      )}
+
+      {passo === 'salvo' && feito && (
+        <section className="coluna" style={{ gap: 14, alignItems: 'stretch' }}>
+          <div className="feito-icone">✓</div>
+          <p className="feito-txt">{feito.texto}</p>
+          {pacoteTxt && <p className="feito-pacote">{pacoteTxt}</p>}
+          {feito.res !== 'desm' && (
+            <button type="button" className="grande-btn roxo press" onClick={marcarProxima} style={{ marginTop: 10 }}>
+              <span>Marcar a próxima</span>
+              <small>{quandoTxt(diaISO(somarDias(deDiaISO(feito.ultimo.dia), 7)), feito.ultimo.hora)}</small>
+            </button>
+          )}
+          <button type="button" className="grande-btn press" onClick={() => voltar('hoje')}>
+            <span>Pronto, voltar</span>
+          </button>
+        </section>
+      )}
+
       {erro && <p className="erro-msg" role="alert">{erro}</p>}
 
-      <button type="button" className="btn escuro press" disabled={salvando} onClick={salvar}>
-        {salvando ? 'Salvando…' : 'Salvar'}
-      </button>
-
-      {criando && <NovaCliente fechar={() => setCriando(false)} criada={(p) => setPacienteId(p.id)} />}
+      {criando && (
+        <NovaCliente
+          fechar={() => setCriando(false)}
+          criada={(p) => {
+            setCriando(false);
+            escolher(p);
+          }}
+        />
+      )}
     </main>
   );
 }
