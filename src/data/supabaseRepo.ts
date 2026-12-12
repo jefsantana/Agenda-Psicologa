@@ -27,12 +27,33 @@ function normalizar(row: Record<string, unknown>): Atendimento {
 
 export function criarSupabaseRepo(url: string, chave: string): Repo {
   // Lido antes do Supabase limpar o endereço: o link do e-mail chega no "#".
+  // A marca de "criar senha nova" fica guardada na aba: se a página recarregar
+  // (por exemplo quando o app se atualiza sozinho), a tela de senha nova continua.
+  const MARCA = 'atendimentos-criar-senha';
+  const marcar = (sim: boolean) => {
+    try {
+      if (sim) sessionStorage.setItem(MARCA, '1');
+      else sessionStorage.removeItem(MARCA);
+    } catch {
+      /* navegador sem sessionStorage: segue só com a memória */
+    }
+  };
+  const marcado = () => {
+    try {
+      return sessionStorage.getItem(MARCA) === '1';
+    } catch {
+      return false;
+    }
+  };
   const h = location.hash;
   let link: 'recuperacao' | 'vencido' | null = /[#&]type=recovery/.test(h)
     ? 'recuperacao'
     : /[#&]error_code=/.test(h) || /[#&]error=access_denied/.test(h)
       ? 'vencido'
-      : null;
+      : marcado()
+        ? 'recuperacao'
+        : null;
+  if (link === 'recuperacao') marcar(true);
   if (link === 'vencido') history.replaceState(null, '', location.pathname + location.search + '#/hoje');
   const voltarPara = () => location.origin + location.pathname;
 
@@ -49,11 +70,15 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
     linkDoEmail: () => link,
     limparLink() {
       link = null;
+      marcar(false);
     },
     async pedirNovaSenha(email) {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: voltarPara() });
       if (error) {
         const m = error.message.toLowerCase();
+        const codigo = (error as { code?: string }).code ?? '';
+        if (codigo === 'over_email_send_rate_limit' || m.includes('email rate limit'))
+          throw new Error('O limite de e-mails desta hora já foi usado. Tente de novo daqui a uma hora e use o link mais novo.');
         if (m.includes('rate') || m.includes('seconds') || m.includes('many')) throw new Error('Já enviamos um link há pouco. Espere um minuto e tente de novo.');
         throw new Error('Não consegui enviar o e-mail.');
       }
@@ -67,6 +92,7 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
         throw new Error('Não consegui trocar a senha. Peça um link novo.');
       }
       link = null;
+      marcar(false);
     },
     async usuarioAtual() {
       const { data } = await sb.auth.getSession();
@@ -93,11 +119,16 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       return !!data.session;
     },
     async sair() {
+      link = null;
+      marcar(false);
       await sb.auth.signOut();
     },
     aoMudarLogin(cb) {
       const { data } = sb.auth.onAuthStateChange((evento) => {
-        if (evento === 'PASSWORD_RECOVERY') link = 'recuperacao';
+        if (evento === 'PASSWORD_RECOVERY') {
+          link = 'recuperacao';
+          marcar(true);
+        }
         cb();
       });
       return () => data.subscription.unsubscribe();

@@ -220,6 +220,7 @@ export function App() {
       const link = repo.linkDoEmail();
       const u = await repo.usuarioAtual();
       if (link === 'recuperacao' && u) return setEstado({ fase: 'nova-senha' });
+      if (link === 'recuperacao') repo.limparLink();
       if (link === 'vencido') return setEstado({ fase: 'vencido' });
       if (!u) return setEstado({ fase: 'fora' });
       const p = await repo.perfil();
