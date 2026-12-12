@@ -29,18 +29,21 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     if (r === 'falta') return 'falta';
     if (r === 'reag') return 'quando';
     if (r === 'desm') return 'cancelar';
+    if (q.get('p') && !carregando && !atendimentos.some((a) => a.paciente_id === q.get('p'))) return 'quando';
     return 'como';
   };
 
   const [passo, setPasso] = useState<Passo>(passoInicial);
-  const [historia, setHistoria] = useState<Passo[]>([]);
+  const [historia, setHistoria] = useState<Passo[]>(() => (passoInicial() === 'quando' && q.get('p') ? ['como'] : []));
   const [pacienteId, setPacienteId] = useState<string | null>(at?.paciente_id ?? q.get('p'));
   const [dia, setDia] = useState(diaInicial);
   const [horaS, setHora] = useState(at ? hora(at.inicio) : q.get('hora') ?? '');
   const [valor, setValor] = useState('');
   const [trocar, setTrocar] = useState(false);
   const [modoQuando, setModoQuando] = useState<'agendar' | 'reag'>(r === 'reag' ? 'reag' : 'agendar');
-  const [novoDia, setNovoDia] = useState(diaISO(somarDias(deDiaISO(diaInicial), 7)));
+  const [novoDia, setNovoDia] = useState(() =>
+    passoInicial() === 'quando' && r !== 'reag' ? diaInicial : diaISO(somarDias(deDiaISO(diaInicial), 7))
+  );
   const [novaHora, setNovaHora] = useState(at ? hora(at.inicio) : '');
   const [outros, setOutros] = useState<Dia[]>([]);
   const [feito, setFeito] = useState<{ res: Resultado; texto: string; ultimo: Dia } | null>(null);
@@ -211,14 +214,14 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     quem: 'Com quem?',
     como: 'Como foi?',
     falta: 'Cobrar a falta?',
-    quando: modoQuando === 'reag' ? 'Para quando?' : 'Que dia?',
+    quando: modoQuando === 'reag' ? 'Para quando?' : 'Agendar',
     cancelar: 'Cancelar a sessão?',
     salvo: 'Salvo!'
   };
   const sub: Partial<Record<Passo, string>> = {
     como: escolhida?.nome,
     falta: `${nome} faltou`,
-    quando: modoQuando === 'reag' ? `Nova data para ${nome}` : `Marcar sessão de ${nome}`,
+    quando: modoQuando === 'reag' ? `Nova data para ${nome}` : `Sessões de ${nome}. Pode marcar vários dias.`,
     cancelar: escolhida ? `${nome} · ${quandoTxt(dia, horaS)}` : ''
   };
 
@@ -277,7 +280,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             </>
           )}
           <button type="button" className="grande-btn press txt-roxo" onClick={() => { setModoQuando('agendar'); setNovoDia(diaISO(somarDias(deDiaISO(dia), 7))); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
-            <span>Marcar outro dia</span>
+            <span>Agendar sessões</span>
           </button>
 
           {trocar || !horaOk(horaS) || !valor ? (
@@ -360,8 +363,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           ))}
 
           <div className="dois" style={{ gap: 8 }}>
-            <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Outro dia</button>
-            <button type="button" className="chip press" onClick={() => maisDias(3)}>+ 3 semanas</button>
+            <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Adicionar outro dia</button>
+            <button type="button" className="chip press" onClick={() => maisDias(3)}>+ 3 semanas seguidas</button>
           </div>
 
           <button type="button" className="grande-btn roxo press" disabled={salvando} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
