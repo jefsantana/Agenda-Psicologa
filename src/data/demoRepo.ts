@@ -93,6 +93,10 @@ export function criarDemoRepo(): Repo {
       gravar(b);
       avisar();
     },
+    linkDoEmail: () => null,
+    limparLink() {},
+    async pedirNovaSenha() {},
+    async definirSenha() {},
     async cadastrar() {
       const b = carregar();
       b.logado = true;

@@ -26,8 +26,18 @@ function normalizar(row: Record<string, unknown>): Atendimento {
 }
 
 export function criarSupabaseRepo(url: string, chave: string): Repo {
+  // Lido antes do Supabase limpar o endereço: o link do e-mail chega no "#".
+  const h = location.hash;
+  let link: 'recuperacao' | 'vencido' | null = /[#&]type=recovery/.test(h)
+    ? 'recuperacao'
+    : /[#&]error_code=/.test(h) || /[#&]error=access_denied/.test(h)
+      ? 'vencido'
+      : null;
+  if (link === 'vencido') history.replaceState(null, '', location.pathname + location.search + '#/hoje');
+  const voltarPara = () => location.origin + location.pathname;
+
   const sb: SupabaseClient = createClient(url, chave, {
-    auth: { persistSession: true, autoRefreshToken: true }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
   });
 
   const falhou = (e: { message: string } | null) => {
@@ -36,6 +46,28 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
 
   return {
     demo: false,
+    linkDoEmail: () => link,
+    limparLink() {
+      link = null;
+    },
+    async pedirNovaSenha(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: voltarPara() });
+      if (error) {
+        const m = error.message.toLowerCase();
+        if (m.includes('rate') || m.includes('seconds') || m.includes('many')) throw new Error('Já enviamos um link há pouco. Espere um minuto e tente de novo.');
+        throw new Error('Não consegui enviar o e-mail.');
+      }
+    },
+    async definirSenha(senha) {
+      const { error } = await sb.auth.updateUser({ password: senha });
+      if (error) {
+        const m = error.message.toLowerCase();
+        if (m.includes('different') || m.includes('same')) throw new Error('A senha nova precisa ser diferente da atual.');
+        if (m.includes('password')) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+        throw new Error('Não consegui trocar a senha. Peça um link novo.');
+      }
+      link = null;
+    },
     async usuarioAtual() {
       const { data } = await sb.auth.getSession();
       return data.session?.user.id ?? null;
@@ -48,7 +80,7 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       const { data, error } = await sb.auth.signUp({
         email,
         password: senha,
-        options: { emailRedirectTo: location.origin + location.pathname }
+        options: { emailRedirectTo: voltarPara() }
       });
       if (error) {
         const m = error.message.toLowerCase();
@@ -64,7 +96,10 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       await sb.auth.signOut();
     },
     aoMudarLogin(cb) {
-      const { data } = sb.auth.onAuthStateChange(() => cb());
+      const { data } = sb.auth.onAuthStateChange((evento) => {
+        if (evento === 'PASSWORD_RECOVERY') link = 'recuperacao';
+        cb();
+      });
       return () => data.subscription.unsubscribe();
     },
     async perfil() {

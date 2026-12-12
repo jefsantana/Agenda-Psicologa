@@ -58,6 +58,14 @@ export interface Repo {
   /** Cria a conta. Devolve true se já entrou; false se precisa confirmar o e-mail. A conta nova só vê dados depois de liberada. */
   cadastrar(email: string, senha: string): Promise<boolean>;
   sair(): Promise<void>;
+  /** Manda o e-mail com o link para criar uma senha nova. */
+  pedirNovaSenha(email: string): Promise<void>;
+  /** Troca a senha da conta que está logada (inclusive pelo link de recuperação). */
+  definirSenha(senha: string): Promise<void>;
+  /** O que veio no link do e-mail ao abrir o app: recuperação de senha, link vencido ou nada. */
+  linkDoEmail(): 'recuperacao' | 'vencido' | null;
+  /** Marca que o aviso do link já foi tratado. */
+  limparLink(): void;
   aoMudarLogin(cb: () => void): () => void;
   perfil(): Promise<Perfil | null>;
   listarPacientes(): Promise<Paciente[]>;

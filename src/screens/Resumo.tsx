@@ -1,4 +1,5 @@
 import { Menu } from '../comum';
+import { ir } from '../rotas';
 import { useDados } from '../store';
 import { aReceber, brl, mesCapital } from '../util';
 import { doMes, mesDe, NavMes } from './Recebimentos';
@@ -69,9 +70,14 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
 
         <div style={{ flex: 1 }} />
         {!repo.demo && (
-          <button type="button" className="btn link" onClick={sair}>
-            Sair da conta
-          </button>
+          <div className="dois">
+            <button type="button" className="btn claro press" onClick={() => ir('senha')}>
+              Trocar senha
+            </button>
+            <button type="button" className="btn claro press" onClick={sair}>
+              Sair da conta
+            </button>
+          </div>
         )}
       </main>
       <Menu ativo="mes" />
