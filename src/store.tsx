@@ -108,7 +108,8 @@ export interface Lancar {
   cobrarFalta: boolean;
   novoDia?: string;
   novaHora?: string;
-  repetirSemanas?: number;
+  /** Outros dias para agendar da mesma cliente (YYYY-MM-DD e HH:MM). */
+  outrosDias?: { dia: string; hora: string }[];
 }
 
 export async function lancar(repo: Repo, l: Lancar): Promise<void> {
@@ -122,37 +123,38 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
 
   const id0 = l.atendimento?.id ?? null;
 
-  switch (l.resultado) {
-    case 'agendar': {
-      await salvar(id0, 'agendado', null);
-      const n = l.repetirSemanas ?? 0;
-      for (let i = 1; i < n; i++) {
-        const di = somarDias(ini, 7 * i);
-        await salvar(null, 'agendado', null, di.toISOString(), new Date(di.getTime() + DURACAO_MIN * 60000).toISOString());
+  await lancarPrincipal();
+  // Outros dias pedidos na mesma tela: cada um vira uma sessão marcada.
+  for (const o of l.outrosDias ?? []) {
+    const di = juntarDataHora(o.dia, o.hora);
+    await salvar(null, 'agendado', null, di.toISOString(), new Date(di.getTime() + DURACAO_MIN * 60000).toISOString());
+  }
+
+  async function lancarPrincipal() {
+    switch (l.resultado) {
+      case 'agendar':
+        await salvar(id0, 'agendado', null);
+        return;
+      case 'ok':
+        if (l.valor === null) throw new Error('Informe o valor da sessão.');
+        // O pagamento é marcado em Recebimentos, quando o pacote fecha (ou o convênio paga).
+        await salvar(id0, 'realizado', l.valor);
+        return;
+      case 'falta':
+        if (l.cobrarFalta && l.valor === null) throw new Error('Informe o valor para cobrar a falta.');
+        await salvar(id0, 'falta', l.cobrarFalta ? l.valor : null);
+        return;
+      case 'reag': {
+        if (!l.novoDia || !l.novaHora) throw new Error('Escolha a nova data e o novo horário.');
+        await salvar(id0, 'remarcar', null);
+        const ni = juntarDataHora(l.novoDia, l.novaHora);
+        await salvar(null, 'agendado', null, ni.toISOString(), new Date(ni.getTime() + DURACAO_MIN * 60000).toISOString());
+        return;
       }
-      return;
+      case 'desm':
+        await salvar(id0, 'cancelado', null);
+        return;
     }
-    case 'ok': {
-      if (l.valor === null) throw new Error('Informe o valor da sessão.');
-      // O pagamento é marcado em Recebimentos, quando o pacote fecha (ou o convênio paga).
-      await salvar(id0, 'realizado', l.valor);
-      return;
-    }
-    case 'falta': {
-      if (l.cobrarFalta && l.valor === null) throw new Error('Informe o valor para cobrar a falta.');
-      await salvar(id0, 'falta', l.cobrarFalta ? l.valor : null);
-      return;
-    }
-    case 'reag': {
-      if (!l.novoDia || !l.novaHora) throw new Error('Escolha a nova data e o novo horário.');
-      await salvar(id0, 'remarcar', null);
-      const ni = juntarDataHora(l.novoDia, l.novaHora);
-      await salvar(null, 'agendado', null, ni.toISOString(), new Date(ni.getTime() + DURACAO_MIN * 60000).toISOString());
-      return;
-    }
-    case 'desm':
-      await salvar(id0, 'cancelado', null);
-      return;
   }
 }
 

@@ -40,7 +40,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const [cobrar, setCobrar] = useState(at?.status === 'falta' ? !!at.lancamento : true);
   const [novoDia, setNovoDia] = useState(diaISO(somarDias(deDiaISO(diaInicial), 7)));
   const [novaHora, setNovaHora] = useState(at ? hora(at.inicio) : '');
-  const [repetir, setRepetir] = useState(1);
+  const [outros, setOutros] = useState<{ dia: string; hora: string }[]>([]);
   const [verTodas, setVerTodas] = useState(false);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -106,6 +106,25 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     resultado === 'reag' && pacienteId
       ? atendimentos.find((a) => a.paciente_id === pacienteId && a.id !== marcada?.id && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(novoDia))) ?? null
       : null;
+  // Outros dias: sugere uma semana depois do último, no mesmo horário.
+  function maisDias(n: number) {
+    setOutros((lista) => {
+      const nova = [...lista];
+      for (let i = 0; i < n; i++) {
+        const ultimo = nova.length ? nova[nova.length - 1] : { dia: resultado === 'reag' ? novoDia : dia, hora: resultado === 'reag' ? novaHora : horaS };
+        nova.push({ dia: diaISO(somarDias(deDiaISO(ultimo.dia), 7)), hora: ultimo.hora });
+      }
+      return nova;
+    });
+  }
+  const mudarOutro = (i: number, campo: 'dia' | 'hora', v: string) => setOutros((lista) => lista.map((o, j) => (j === i ? { ...o, [campo]: v } : o)));
+  const tirarOutro = (i: number) => setOutros((lista) => lista.filter((_, j) => j !== i));
+  const choque = (o: { dia: string }, i: number) =>
+    o.dia === dia ||
+    outros.some((x, j) => j < i && x.dia === o.dia) ||
+    (!!pacienteId && atendimentos.some((a) => a.paciente_id === pacienteId && a.id !== marcada?.id && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(o.dia))));
+  const nOutros = outros.length;
+  const txtOutros = nOutros ? ` E marca mais ${nOutros} ${nOutros === 1 ? 'dia' : 'dias'} na agenda.` : '';
   const valorNum = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : 0;
   const cobravel = resultado === 'ok' || (resultado === 'falta' && cobrar);
   let notaPacote = '';
@@ -116,13 +135,14 @@ export function Lancar({ q }: { q: URLSearchParams }) {
       notaPacote = ` É a ${TAMANHO_PACOTE}ª sessão: fecha o pacote, e o app avisa para receber ${brl(total)}.`;
     } else notaPacote = ` Sessão ${posNova} de ${TAMANHO_PACOTE} do pacote. Recebe quando fechar as ${TAMANHO_PACOTE}.`;
   }
-  const notas: Record<Resultado, string> = {
-    agendar: repetir > 1 ? `Marca ${repetir} sessões, uma por semana.` : 'Fica marcada na agenda.',
+  const notasBase: Record<Resultado, string> = {
+    agendar: nOutros ? `Marca ${nOutros + 1} sessões na agenda.` : 'Fica marcada na agenda.',
     ok: 'Fica no histórico como sessão feita.' + notaPacote,
     falta: cobrar ? 'Fica no histórico como falta cobrada (conta no pacote).' + notaPacote : 'Fica no histórico como falta, sem cobrança.',
     reag: 'A sessão muda para a nova data. O histórico guarda a data antiga.',
     desm: 'Fica no histórico como desmarcada, sem cobrança.'
   };
+  const nota = notasBase[resultado] + (resultado === 'agendar' ? '' : txtOutros);
 
   async function salvar() {
     setErro(null);
@@ -131,6 +151,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     const num = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : null;
     if (num !== null && (!Number.isFinite(num) || num < 0)) return setErro('O valor não parece certo.');
     if (resultado === 'reag' && !/^\d{2}:\d{2}$/.test(novaHora)) return setErro('Informe o novo horário.');
+    if (outros.some((o) => !/^\d{2}:\d{2}$/.test(o.hora))) return setErro('Informe o horário de cada dia a mais.');
     setSalvando(true);
     try {
       await lancar(repo, {
@@ -144,7 +165,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
         cobrarFalta: cobrar,
         novoDia,
         novaHora,
-        repetirSemanas: repetir
+        outrosDias: outros
       });
       await recarregar();
       voltar('hoje');
@@ -243,19 +264,31 @@ export function Lancar({ q }: { q: URLSearchParams }) {
         <p className="erro-msg">Essa cliente já tem sessão em {novoDia.split('-').reverse().slice(0, 2).join('/')} às {hora(conflito.inicio)}. Confira a nova data.</p>
       )}
 
-      {resultado === 'agendar' && !marcada && (
-        <label className="campo">
-          Repetir toda semana
-          <select value={repetir} onChange={(e) => setRepetir(Number(e.target.value))}>
-            <option value={1}>Não, só esta</option>
-            <option value={4}>Por 4 semanas</option>
-            <option value={8}>Por 8 semanas</option>
-            <option value={12}>Por 12 semanas</option>
-          </select>
-        </label>
-      )}
+      <section className="coluna">
+        <h2 className="rotulo">{resultado === 'agendar' ? 'Mais dias' : 'Agendar as próximas'}</h2>
+        {outros.map((o, i) => (
+          <div key={i} className="coluna" style={{ gap: 4 }}>
+            <div className="outro-dia">
+              <label className="campo">
+                Dia
+                <input type="date" value={o.dia} onChange={(e) => e.target.value && mudarOutro(i, 'dia', e.target.value)} />
+              </label>
+              <label className="campo">
+                Horário
+                <input type="time" value={o.hora} onChange={(e) => mudarOutro(i, 'hora', e.target.value)} />
+              </label>
+              <button type="button" className="redondo press" aria-label="Tirar este dia" onClick={() => tirarOutro(i)}>×</button>
+            </div>
+            {choque(o, i) && <p className="detalhe txt-erro">Essa cliente já tem sessão nesse dia. Confira a data.</p>}
+          </div>
+        ))}
+        <div className="dois" style={{ gap: 8 }}>
+          <button type="button" className="chip press txt-roxo" onClick={() => maisDias(1)}>+ Adicionar outro dia</button>
+          <button type="button" className="chip press txt-roxo" onClick={() => maisDias(3)}>+ 3 semanas seguidas</button>
+        </div>
+      </section>
 
-      <p className="nota">{notas[resultado]}</p>
+      <p className="nota">{nota}</p>
       {erro && <p className="erro-msg" role="alert">{erro}</p>}
 
       <button type="button" className="btn escuro press" disabled={salvando} onClick={salvar}>
