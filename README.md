@@ -63,13 +63,29 @@ O GitHub Pages publica sozinho a cada envio para o ramo `main`
 Para instalar no celular: abrir o endereço no Chrome do Android → menu ⋮ →
 **Instalar app** (ou "Adicionar à tela inicial").
 
+## Criar conta e liberar acesso
+
+A tela de entrada tem **Criar conta**. Qualquer pessoa que abrir o endereço pode
+criar uma conta, mas a conta nova **não vê nenhum dado**: o banco só mostra os
+atendimentos para quem tem uma linha em `perfis_profissional` (a função
+`eh_psicologa()` confere isso em todas as tabelas). A conta nova cai na tela
+"Sua conta ainda não tem acesso", e ela mesma não consegue se liberar.
+
+Para liberar alguém: Painel do Supabase → Authentication → Users → copiar o
+`id` da pessoa → Table Editor → `perfis_profissional` → Insert row com esse
+`id` e o nome. Para tirar o acesso, apague a linha.
+
+Para o cadastro funcionar, deixe ligado em Authentication → Sign In / Providers
+→ Email → "Allow new users to sign up". Se "Confirm email" estiver ligado, a
+pessoa recebe um e-mail para confirmar antes de entrar; nesse caso adicione o
+endereço publicado em Authentication → URL Configuration.
+
 ## Antes de usar com pacientes reais
 
-1. **Desligar o cadastro público de contas.** Painel → Authentication →
-   Providers → Email → desmarcar "Enable signups".
-2. **Liberar a conta da Raquel.** O login só mostra dados se a conta tiver uma
-   linha em `perfis_profissional` com o mesmo `id` do usuário
-   (Authentication → Users). Sem ela, o app mostra "Sua conta ainda não tem acesso".
-3. **Senha forte** (12 caracteres ou mais) e, se quiser, "Leaked password
+1. **Liberar só quem deve ver os dados**, como explicado acima.
+2. **Senha forte** (12 caracteres ou mais) e, se quiser, "Leaked password
    protection" ligado em Authentication → Policies.
-4. **Celular com bloqueio de tela.** O app fica logado no aparelho, como um app de banco.
+3. **Celular com bloqueio de tela.** O app fica logado no aparelho, como um app de banco.
+4. **Tabela `unimed_lancamentos`.** A regra dela deixa qualquer conta logada ler
+   e gravar. Com o cadastro aberto, troque a regra para `eh_psicologa()` como nas
+   outras tabelas.

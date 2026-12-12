@@ -44,6 +44,22 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       const { error } = await sb.auth.signInWithPassword({ email, password: senha });
       if (error) throw new Error('E-mail ou senha não conferem.');
     },
+    async cadastrar(email, senha) {
+      const { data, error } = await sb.auth.signUp({
+        email,
+        password: senha,
+        options: { emailRedirectTo: location.origin + location.pathname }
+      });
+      if (error) {
+        const m = error.message.toLowerCase();
+        if (m.includes('not allowed') || m.includes('disabled')) throw new Error('O cadastro de contas está desligado no momento.');
+        if (m.includes('already') || m.includes('registered')) throw new Error('Já existe uma conta com este e-mail. Use Entrar.');
+        if (m.includes('password')) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+        if (m.includes('rate') || m.includes('many')) throw new Error('Muitas tentativas. Espere alguns minutos.');
+        throw new Error('Não consegui criar a conta.');
+      }
+      return !!data.session;
+    },
     async sair() {
       await sb.auth.signOut();
     },

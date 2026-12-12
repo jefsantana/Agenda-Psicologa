@@ -55,6 +55,8 @@ export interface Repo {
   demo: boolean;
   usuarioAtual(): Promise<string | null>;
   entrar(email: string, senha: string): Promise<void>;
+  /** Cria a conta. Devolve true se já entrou; false se precisa confirmar o e-mail. A conta nova só vê dados depois de liberada. */
+  cadastrar(email: string, senha: string): Promise<boolean>;
   sair(): Promise<void>;
   aoMudarLogin(cb: () => void): () => void;
   perfil(): Promise<Perfil | null>;

@@ -93,6 +93,13 @@ export function criarDemoRepo(): Repo {
       gravar(b);
       avisar();
     },
+    async cadastrar() {
+      const b = carregar();
+      b.logado = true;
+      gravar(b);
+      avisar();
+      return true;
+    },
     async sair() {
       const b = carregar();
       b.logado = false;

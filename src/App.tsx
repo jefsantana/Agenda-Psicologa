@@ -31,41 +31,80 @@ function Aviso({ titulo, texto, acao }: { titulo: string; texto: string; acao?: 
 }
 
 function Entrar({ repo }: { repo: Repo }) {
+  const [modo, setModo] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [senha2, setSenha2] = useState('');
   const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [indo, setIndo] = useState(false);
+  const criar = modo === 'criar';
 
-  async function entrar(e: React.FormEvent) {
+  function trocar() {
+    setModo(criar ? 'entrar' : 'criar');
+    setErro(null);
+    setAviso(null);
+    setSenha('');
+    setSenha2('');
+  }
+
+  async function enviar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    setAviso(null);
+    if (criar) {
+      if (senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.');
+      if (senha !== senha2) return setErro('As duas senhas não são iguais.');
+    }
     setIndo(true);
     try {
-      await repo.entrar(email.trim(), senha);
+      if (criar) {
+        const entrou = await repo.cadastrar(email.trim(), senha);
+        if (!entrou) {
+          setAviso('Conta criada. Abra o e-mail que enviamos e toque no link para confirmar. Depois volte aqui e entre.');
+          setModo('entrar');
+          setSenha('');
+          setSenha2('');
+        }
+      } else {
+        await repo.entrar(email.trim(), senha);
+      }
     } catch (err) {
-      setErro(err instanceof Error ? err.message : 'Não consegui entrar.');
+      setErro(err instanceof Error ? err.message : 'Não consegui continuar.');
+    } finally {
       setIndo(false);
     }
   }
 
   return (
-    <form className="login" onSubmit={entrar}>
+    <form className="login" onSubmit={enviar}>
       <Logo />
       <div className="coluna" style={{ gap: 2 }}>
-        <h1 className="titulo">Atendimentos</h1>
-        <span className="sub">Entre com seu e-mail e senha.</span>
+        <h1 className="titulo">{criar ? 'Criar conta' : 'Atendimentos'}</h1>
+        <span className="sub">{criar ? 'Use seu e-mail e escolha uma senha.' : 'Entre com seu e-mail e senha.'}</span>
       </div>
       <label className="campo">
         E-mail
-        <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input type="email" autoComplete={criar ? 'email' : 'username'} value={email} onChange={(e) => setEmail(e.target.value)} required />
       </label>
       <label className="campo">
         Senha
-        <input type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+        <input type="password" autoComplete={criar ? 'new-password' : 'current-password'} value={senha} onChange={(e) => setSenha(e.target.value)} required minLength={criar ? 8 : undefined} />
       </label>
+      {criar && (
+        <label className="campo">
+          Repita a senha
+          <input type="password" autoComplete="new-password" value={senha2} onChange={(e) => setSenha2(e.target.value)} required />
+        </label>
+      )}
+      {criar && <p className="nota">Por segurança, a conta nova só vê os atendimentos depois de liberada.</p>}
+      {aviso && <p className="nota" role="status">{aviso}</p>}
       {erro && <p className="erro-msg" role="alert">{erro}</p>}
       <button type="submit" className="btn prim press" disabled={indo}>
-        {indo ? 'Entrando…' : 'Entrar'}
+        {indo ? 'Aguarde…' : criar ? 'Criar conta' : 'Entrar'}
+      </button>
+      <button type="button" className="btn link" style={{ justifyContent: 'center' }} onClick={trocar}>
+        {criar ? 'Já tenho conta. Entrar' : 'Não tem conta? Criar conta'}
       </button>
     </form>
   );
@@ -129,7 +168,7 @@ export function App() {
       tela = <Entrar repo={r} />;
       break;
     case 'sem-acesso':
-      tela = <Aviso titulo="Sua conta ainda não tem acesso" texto="O login deu certo, mas esta conta ainda não foi liberada para ver os atendimentos." acao={{ rotulo: 'Sair', fazer: sair }} />;
+      tela = <Aviso titulo="Sua conta ainda não tem acesso" texto="O login deu certo, mas esta conta ainda não foi liberada para ver os atendimentos. Peça a liberação para quem cuida do app." acao={{ rotulo: 'Sair', fazer: sair }} />;
       break;
     case 'erro':
       tela = <Aviso titulo="Não consegui abrir" texto={estado.msg} acao={{ rotulo: 'Tentar de novo', fazer: checar }} />;
