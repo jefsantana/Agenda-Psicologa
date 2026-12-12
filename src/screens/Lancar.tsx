@@ -7,7 +7,7 @@ import { brl, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, pendente, somarDias
 import { NovaCliente } from './NovaCliente';
 
 const RESULTADOS: [Resultado, string][] = [
-  ['ok', 'Aconteceu'],
+  ['ok', 'Atendido'],
   ['falta', 'Faltou'],
   ['reag', 'Reagendou'],
   ['desm', 'Desmarcou']

@@ -134,7 +134,7 @@ export function Hoje({ nome }: { nome: string }) {
                   {!lancada ? (
                     <>
                       <button type="button" className="btn prim press" disabled={ocupado} onClick={() => rapido(a)}>
-                        Aconteceu
+                        Atendido
                       </button>
                       <div className="tres">
                         <button type="button" className="btn claro press txt-erro" onClick={() => ir(`lancar?at=${a.id}&r=falta`)}>

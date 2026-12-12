@@ -153,7 +153,7 @@ export function etiqueta(a: Atendimento, proxima?: Atendimento | null, pc?: NoPa
     case 'realizado':
       if (pago(a)) return { texto: '✓ Pago', tom: 'ok' };
       if (emAndamento) return { texto: `Pacote ${pc.pos}/${TAMANHO_PACOTE}`, tom: 'cinza' };
-      return aReceber(a) ? { texto: 'A receber', tom: 'roxo' } : { texto: 'Aconteceu', tom: 'cinza' };
+      return aReceber(a) ? { texto: 'A receber', tom: 'roxo' } : { texto: 'Atendido', tom: 'cinza' };
     case 'falta':
       if (!a.lancamento) return { texto: 'Faltou', tom: 'erro' };
       if (pago(a)) return { texto: 'Faltou · pago', tom: 'erro' };
