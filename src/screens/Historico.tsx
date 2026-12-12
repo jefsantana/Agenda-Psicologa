@@ -96,7 +96,7 @@ export function Historico({ id }: { id: string }) {
         {lista.map((a) => {
           const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null, pacoteDe(a.id));
           return (
-            <button key={a.id} type="button" className="item press" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', textAlign: 'left', font: 'inherit', color: 'inherit' }} onClick={() => ir(`lancar?at=${a.id}`)}>
+            <button key={a.id} type="button" className="item press" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid rgba(255,255,255,.12)', textAlign: 'left', font: 'inherit', color: 'inherit' }} onClick={() => ir(`lancar?at=${a.id}`)}>
               <span className="cresce coluna" style={{ gap: 0 }}>
                 <span className="nome" style={{ fontWeight: 500 }}>{dataGrupo(new Date(a.inicio))}</span>
                 <span className="detalhe">{hora(a.inicio)}{a.lancamento ? ` · ${brl(a.lancamento.valor)}` : ''}</span>

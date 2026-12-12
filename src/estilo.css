@@ -197,15 +197,29 @@ button.card { font: inherit; }
 .aviso-pacote { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #F3E8FC; border: 1px solid #E2C9F7; color: var(--texto); text-align: left; font: inherit; width: 100%; }
 .aviso-pacote strong { color: var(--roxo); }
 
-/* 3D só nos botões: o resto fica plano (pedido do Jef). */
+/* 3D só nos botões; cartões planos na cor roxo escuro (pedidos do Jef). */
 .app { background: var(--fundo); }
-.card, .card-bloco, .mini, .lista { background: #fff; box-shadow: none; }
-.destaque { background: #fff; transform: none; box-shadow: none; }
-.avatar { background: var(--lilas-2); box-shadow: none; }
-.pill { box-shadow: none; }
-.stat.roxo { background: var(--roxo); box-shadow: none; }
-.stat.lilas { background: var(--lilas-2); box-shadow: none; }
-.grande { background: #2A0B45; box-shadow: none; }
 .menu { background: #fff; box-shadow: none; }
 .logo { box-shadow: none; }
-.barra div, .barra span { background: var(--roxo); }
+.avatar { background: var(--lilas-2); box-shadow: none; }
+.pill { box-shadow: none; }
+.pill.ok { color: #2F6B47; } .pill.roxo { color: #820AD1; } .pill.erro { color: #8C2F1E; } .pill.cinza { color: #414140; }
+.card, .card-bloco, .mini, .lista, .destaque, .stat, .stat.roxo, .stat.lilas, .grande, .aviso-pacote {
+  --texto: #FFFFFF; --texto-2: #E9DDF5; --cinza: #CDB8E0; --roxo: #D2A5FF; --borda: rgba(255,255,255,.18);
+  --verde: #8FD9A8; --vermelho: #FFA08C;
+  background: #2A0B45; color: #FFFFFF; border: 1px solid transparent; box-shadow: none; transform: none;
+}
+.destaque { border: 2px solid #D2A5FF; }
+.item { border-top-color: rgba(255,255,255,.12); }
+.grupo-dia { background: rgba(255,255,255,.06); }
+.barra { background: rgba(255,255,255,.18); }
+.barra div, .barra span { background: #D2A5FF; }
+/* Botões dentro dos cartões guardam as próprias cores. */
+.btn.claro, .chip, .opcao, .redondo, .voltar { color: #111111; border-color: #E4E4E4; }
+.chip.on { background: #820AD1; border-color: #820AD1; color: #FFFFFF; }
+.opcao.on { border-color: #820AD1; color: #820AD1; }
+.btn.perigo { background: #8C2F1E; }
+.circulo { background: transparent; border-color: rgba(255,255,255,.55); }
+.circulo.on { background: #D2A5FF; border-color: #D2A5FF; color: #2A0B45; box-shadow: 0 2px 0 #9B6BC9; }
+.dia.sel .n { background: #D2A5FF; color: #2A0B45; box-shadow: 0 3px 0 #9B6BC9; }
+.btn.claro.txt-erro { color: #8C2F1E; }
