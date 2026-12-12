@@ -86,6 +86,3 @@ endereço publicado em Authentication → URL Configuration.
 2. **Senha forte** (12 caracteres ou mais) e, se quiser, "Leaked password
    protection" ligado em Authentication → Policies.
 3. **Celular com bloqueio de tela.** O app fica logado no aparelho, como um app de banco.
-4. **Tabela `unimed_lancamentos`.** A regra dela deixa qualquer conta logada ler
-   e gravar. Com o cadastro aberto, troque a regra para `eh_psicologa()` como nas
-   outras tabelas.
