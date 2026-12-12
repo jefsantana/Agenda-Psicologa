@@ -86,3 +86,11 @@ endereço publicado em Authentication → URL Configuration.
 2. **Senha forte** (12 caracteres ou mais) e, se quiser, "Leaked password
    protection" ligado em Authentication → Policies.
 3. **Celular com bloqueio de tela.** O app fica logado no aparelho, como um app de banco.
+
+## Publicar na Vercel
+
+O app funciona na raiz de qualquer endereço (caminhos relativos e rotas com `#/`), então a Vercel publica sem ajuste extra. O `vercel.json` já define o build (`npm run build`, pasta `dist`).
+
+1. Na Vercel, importe este repositório (Add New → Project).
+2. Em Environment Variables, crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (as mesmas do GitHub Pages; a chave é a publicável, nunca a secreta).
+3. No Supabase, em Authentication → URL Configuration → Redirect URLs, adicione o endereço novo com `/**` no final, para a recuperação de senha voltar para ele.
