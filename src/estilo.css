@@ -196,3 +196,16 @@ button.card { font: inherit; }
 /* Aviso de pacote fechado */
 .aviso-pacote { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #F3E8FC; border: 1px solid #E2C9F7; color: var(--texto); text-align: left; font: inherit; width: 100%; }
 .aviso-pacote strong { color: var(--roxo); }
+
+/* 3D só nos botões: o resto fica plano (pedido do Jef). */
+.app { background: var(--fundo); }
+.card, .card-bloco, .mini, .lista { background: #fff; box-shadow: none; }
+.destaque { background: #fff; transform: none; box-shadow: none; }
+.avatar { background: var(--lilas-2); box-shadow: none; }
+.pill { box-shadow: none; }
+.stat.roxo { background: var(--roxo); box-shadow: none; }
+.stat.lilas { background: var(--lilas-2); box-shadow: none; }
+.grande { background: #2A0B45; box-shadow: none; }
+.menu { background: #fff; box-shadow: none; }
+.logo { box-shadow: none; }
+.barra div, .barra span { background: var(--roxo); }
