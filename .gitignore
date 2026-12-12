@@ -45,3 +45,6 @@ IMG_*.jpg
 
 # unlazy — ledger de conclusão (local, não faz parte do app)
 .unlazy/
+
+# Service worker gerado no modo de desenvolvimento
+dev-dist

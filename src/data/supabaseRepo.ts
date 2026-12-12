@@ -1,0 +1,131 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Atendimento, Lancamento, Paciente, Repo, SalvarAtendimento } from './types';
+
+const PAGINA = 1000;
+
+function num(v: unknown): number | null {
+  if (v === null || v === undefined) return null;
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizar(row: Record<string, unknown>): Atendimento {
+  const l = row.lancamentos as unknown;
+  const lanc = (Array.isArray(l) ? l[0] : l) as Lancamento | null | undefined;
+  return {
+    id: row.id as string,
+    paciente_id: row.paciente_id as string,
+    inicio: row.inicio as string,
+    fim: row.fim as string,
+    tipo: row.tipo as Atendimento['tipo'],
+    status: row.status as Atendimento['status'],
+    valor: num(row.valor),
+    created_at: row.created_at as string,
+    lancamento: lanc ? { ...lanc, valor: num(lanc.valor) ?? 0 } : null
+  };
+}
+
+export function criarSupabaseRepo(url: string, chave: string): Repo {
+  const sb: SupabaseClient = createClient(url, chave, {
+    auth: { persistSession: true, autoRefreshToken: true }
+  });
+
+  const falhou = (e: { message: string } | null) => {
+    if (e) throw new Error(e.message);
+  };
+
+  return {
+    demo: false,
+    async usuarioAtual() {
+      const { data } = await sb.auth.getSession();
+      return data.session?.user.id ?? null;
+    },
+    async entrar(email, senha) {
+      const { error } = await sb.auth.signInWithPassword({ email, password: senha });
+      if (error) throw new Error('E-mail ou senha não conferem.');
+    },
+    async sair() {
+      await sb.auth.signOut();
+    },
+    aoMudarLogin(cb) {
+      const { data } = sb.auth.onAuthStateChange(() => cb());
+      return () => data.subscription.unsubscribe();
+    },
+    async perfil() {
+      const id = await this.usuarioAtual();
+      if (!id) return null;
+      const { data, error } = await sb
+        .from('perfis_profissional')
+        .select('nome')
+        .eq('id', id)
+        .maybeSingle();
+      falhou(error);
+      return data ? { nome: data.nome as string } : null;
+    },
+    async listarPacientes() {
+      const { data, error } = await sb
+        .from('pacientes')
+        .select('id, nome, telefone, ativo, created_at')
+        .order('nome');
+      falhou(error);
+      return (data ?? []) as Paciente[];
+    },
+    async salvarPaciente(p) {
+      if (p.id) {
+        const { data, error } = await sb
+          .from('pacientes')
+          .update({ nome: p.nome, telefone: p.telefone })
+          .eq('id', p.id)
+          .select('id, nome, telefone, ativo, created_at')
+          .single();
+        falhou(error);
+        return data as Paciente;
+      }
+      const { data, error } = await sb
+        .from('pacientes')
+        .insert({ nome: p.nome, telefone: p.telefone, status: 'ativo' })
+        .select('id, nome, telefone, ativo, created_at')
+        .single();
+      falhou(error);
+      return data as Paciente;
+    },
+    async listarAtendimentos(de, ate) {
+      const todos: Atendimento[] = [];
+      for (let pag = 0; ; pag++) {
+        const { data, error } = await sb
+          .from('atendimentos')
+          .select('id, paciente_id, inicio, fim, tipo, status, valor, created_at, lancamentos(id, atendimento_id, valor, vencimento, pago_em, forma)')
+          .gte('inicio', de)
+          .lt('inicio', ate)
+          .order('inicio')
+          .range(pag * PAGINA, pag * PAGINA + PAGINA - 1);
+        falhou(error);
+        const linhas = (data ?? []) as Record<string, unknown>[];
+        todos.push(...linhas.map(normalizar));
+        if (linhas.length < PAGINA) break;
+      }
+      return todos;
+    },
+    async salvarAtendimento(a: SalvarAtendimento) {
+      const { data, error } = await sb.rpc('salvar_atendimento', {
+        p_id: a.id,
+        p_paciente_id: a.paciente_id,
+        p_inicio: a.inicio,
+        p_fim: a.fim,
+        p_tipo: a.tipo,
+        p_convenio_id: null,
+        p_valor: a.valor,
+        p_status: a.status
+      });
+      falhou(error);
+      return data as string;
+    },
+    async marcarPagamento(atendimentoId, pagoEm, forma) {
+      const { error } = await sb
+        .from('lancamentos')
+        .update({ pago_em: pagoEm, forma })
+        .eq('atendimento_id', atendimentoId);
+      falhou(error);
+    }
+  };
+}

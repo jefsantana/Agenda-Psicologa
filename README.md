@@ -1,93 +1,75 @@
-# Espaço Raquel Fróis
+# Atendimentos · Raquel Fróis
 
-Sistema de agenda, atendimentos e prontuário eletrônico de uso exclusivo da
-psicóloga Raquel Fróis. React (Vite) + Supabase.
+App simples para a Raquel lançar as sessões do dia a dia: quem veio, quem faltou,
+quem reagendou ou desmarcou, e quem já pagou. Instala no celular Android pelo
+Chrome (é um PWA) e usa o mesmo banco do Supabase que já existia.
 
----
+Telas: **Hoje**, **Agenda**, **Lançar**, **Clientes**, **Histórico da cliente**,
+**Recebimentos** e **Resumo do mês**.
 
-## Rodar no computador (desenvolvimento)
+Feito com React 18 + Vite 6 + TypeScript + Supabase. Sem dados de pacientes no
+código: tudo fica no banco, protegido por RLS.
 
-1. Instalar o [Node.js](https://nodejs.org) versão 20 ou mais nova.
-2. No terminal, dentro da pasta do projeto:
-   ```
-   npm install
-   ```
-3. Copiar `.env.example` para `.env.local` e preencher com os dados do projeto
-   Supabase (Painel → Settings → API):
-   ```
-   VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
-   VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxx
-   ```
-   O `.env.local` nunca vai para o GitHub (está no `.gitignore`).
-4. Iniciar:
-   ```
-   npm run dev
-   ```
-
-Outros comandos: `npm test` (testes), `npm run lint` (revisão de código),
-`npm run build` (gera a versão de produção na pasta `dist`).
+> O que existia antes neste repositório e continua aqui: o robô de WhatsApp
+> (`baileys-agenda/`), os scripts do banco (`supabase/`), os documentos (`docs/`)
+> e as automações do GitHub (`.github/`). O app antigo continua no ramo `main`
+> até o app novo ser aprovado.
 
 ---
 
-## Configurar o banco (Supabase)
-
-Rodar os arquivos SQL da pasta `supabase/` **na ordem numérica**, um de cada vez,
-no SQL Editor do painel (Dashboard → SQL Editor → New query → colar → Run):
+## Ver o app com dados de exemplo (sem banco)
 
 ```
-schema.sql
-schema_v2_fase1.sql
-schema_v3_prontuario.sql
-schema_v4_financeiro.sql
-schema_v5_anexos_storage.sql
-schema_v6_ajustes.sql
-schema_v7_lembretes.sql
-schema_v8_seguranca_rls.sql
-schema_v9_auditoria_append_only.sql
-schema_v10_salvar_atendimento_rpc.sql
-schema_v11_remove_agendamentos.sql
-schema_v12_gad7.sql
+npm install
+npm run dev
 ```
 
-`seed_dados_teste.sql` e `gerar_agendamentos_teste_ago2026.sql` são **só para
-testes** — nunca rodar no banco que vai ter dados reais.
+Sem um `.env.local`, o app abre em **modo demonstração**, com clientes fictícias
+guardadas só no navegador. Para forçar a demonstração: `VITE_DEMO=1 npm run dev`.
 
----
+## Rodar ligado ao Supabase
 
-## ✅ Checklist de segurança — obrigatório antes de cadastrar qualquer paciente real
+Copie `.env.example` para `.env.local` e preencha a chave **publicável**
+(Painel → Settings → API). Nunca use a chave `service_role` aqui.
 
-Estes passos não são opcionais: o sistema lida com dados de saúde (LGPD + CFP).
+```
+VITE_SUPABASE_URL=https://soipxtrqzqmilpiblwcr.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxx
+```
 
-1. **Desligar o cadastro público de contas.**
-   Painel → Authentication → Providers → Email → **desmarcar "Enable signups"** e salvar.
-   Sem isso, qualquer pessoa poderia criar uma conta no projeto. A proteção de
-   dados (migração v8) supõe que só existe a conta da psicóloga.
+## Como o app usa o banco
 
-2. **Criar a conta da psicóloga manualmente.**
-   Painel → Authentication → Users → "Add user" → e-mail e senha.
-   Depois, inserir a linha correspondente em `perfis_profissional` (o `id` é o
-   mesmo UUID do usuário criado) — sem essa linha o login funciona mas nenhuma
-   tela mostra dados (é a trava da v8).
+Nenhuma tabela nova. O app usa as que já existiam:
 
-3. **Rodar a migração `schema_v9_auditoria_append_only.sql`.**
-   Deixa a trilha de auditoria à prova de adulteração — nem a própria conta
-   consegue apagar ou editar registros de acesso a prontuário.
+| Tabela / função | Para quê |
+| --- | --- |
+| `pacientes` | Clientes (nome, WhatsApp, ativa) |
+| `atendimentos` | Cada sessão: dia, hora e situação |
+| `lancamentos` | O valor cobrado e se já foi pago |
+| `perfis_profissional` | Quem pode entrar (a trava de acesso) |
+| `salvar_atendimento()` | Grava a sessão e a cobrança juntas |
 
-4. **Senha forte.**
-   Usar uma senha longa (12+ caracteres). O formulário de nova senha do app já
-   exige no mínimo 10. Opcional: Painel → Authentication → Policies → aumentar o
-   comprimento mínimo e ativar "Leaked password protection".
+Situação da sessão no app → no banco: Aconteceu = `realizado`, Faltou = `falta`
+(com ou sem cobrança), Reagendou = `remarcar` (e uma sessão nova `agendado` na
+nova data), Desmarcou = `cancelado`, Agendada = `agendado`.
 
-5. **Encurtar a sessão no servidor.**
-   Painel → Authentication → Sessions: reduzir o "Access token (JWT) expiry" para
-   ~30 min e manter "Refresh token rotation" ligado. O app já desloga sozinho
-   após 30 min de inatividade, mas isso só vale no navegador — o ajuste do painel
-   é o que invalida o token de fato.
+## Publicar
 
-6. **Ao publicar o site**, adicionar o domínio de produção em
-   Authentication → URL Configuration → Redirect URLs, senão o link de
-   "esqueci minha senha" do e-mail deixa de funcionar.
+O GitHub Pages publica sozinho a cada envio para o ramo `main`
+(`.github/workflows/deploy.yml`), usando os segredos `VITE_SUPABASE_URL` e
+`VITE_SUPABASE_PUBLISHABLE_KEY` do repositório. Sem esses segredos o app mostra
+"Falta configurar" em vez de abrir.
 
-7. **PDFs de prontuário** são baixados para a pasta Downloads do aparelho, sem
-   senha. Não deixar esses arquivos em pastas sincronizadas com nuvem pessoal e
-   apagá-los depois de usar.
+Para instalar no celular: abrir o endereço no Chrome do Android → menu ⋮ →
+**Instalar app** (ou "Adicionar à tela inicial").
+
+## Antes de usar com pacientes reais
+
+1. **Desligar o cadastro público de contas.** Painel → Authentication →
+   Providers → Email → desmarcar "Enable signups".
+2. **Liberar a conta da Raquel.** O login só mostra dados se a conta tiver uma
+   linha em `perfis_profissional` com o mesmo `id` do usuário
+   (Authentication → Users). Sem ela, o app mostra "Sua conta ainda não tem acesso".
+3. **Senha forte** (12 caracteres ou mais) e, se quiser, "Leaked password
+   protection" ligado em Authentication → Policies.
+4. **Celular com bloqueio de tela.** O app fica logado no aparelho, como um app de banco.

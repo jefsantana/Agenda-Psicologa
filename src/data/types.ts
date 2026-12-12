@@ -1,0 +1,66 @@
+export type Status =
+  | 'agendado'
+  | 'aguardando'
+  | 'confirmado'
+  | 'remarcar'
+  | 'realizado'
+  | 'falta'
+  | 'cancelado';
+
+export interface Paciente {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  ativo: boolean;
+  created_at?: string;
+}
+
+export interface Lancamento {
+  id: string;
+  atendimento_id: string;
+  valor: number;
+  vencimento: string;
+  pago_em: string | null;
+  forma: string | null;
+}
+
+export interface Atendimento {
+  id: string;
+  paciente_id: string;
+  inicio: string;
+  fim: string;
+  tipo: 'presencial' | 'online';
+  status: Status;
+  valor: number | null;
+  created_at: string;
+  lancamento: Lancamento | null;
+}
+
+export interface SalvarAtendimento {
+  id: string | null;
+  paciente_id: string;
+  inicio: string;
+  fim: string;
+  tipo: 'presencial' | 'online';
+  valor: number | null;
+  status: Status;
+}
+
+export interface Perfil {
+  nome: string;
+}
+
+/** O que o app precisa do banco. Há duas versões: Supabase e demonstração (dados fictícios). */
+export interface Repo {
+  demo: boolean;
+  usuarioAtual(): Promise<string | null>;
+  entrar(email: string, senha: string): Promise<void>;
+  sair(): Promise<void>;
+  aoMudarLogin(cb: () => void): () => void;
+  perfil(): Promise<Perfil | null>;
+  listarPacientes(): Promise<Paciente[]>;
+  salvarPaciente(p: { id?: string; nome: string; telefone: string | null }): Promise<Paciente>;
+  listarAtendimentos(de: string, ate: string): Promise<Atendimento[]>;
+  salvarAtendimento(a: SalvarAtendimento): Promise<string>;
+  marcarPagamento(atendimentoId: string, pagoEm: string | null, forma: string | null): Promise<void>;
+}

@@ -1,0 +1,173 @@
+import type { Atendimento, Lancamento, Paciente, Repo } from './types';
+
+// Modo demonstração: dados FICTÍCIOS guardados só neste aparelho.
+// Serve para ver o app sem banco. Nenhum dado real fica aqui.
+
+const CHAVE = 'atendimentos-demo-v1';
+
+interface Banco {
+  pacientes: Paciente[];
+  atendimentos: Omit<Atendimento, 'lancamento'>[];
+  lancamentos: Lancamento[];
+  logado: boolean;
+}
+
+const uid = () =>
+  (crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+function semear(): Banco {
+  const fict = [
+    { nome: 'Ana L.', dia: 5, hora: 8, valor: 180, passo: 7, telefone: '11999990001' },
+    { nome: 'Bruno M.', dia: 5, hora: 10, valor: 180, passo: 7, telefone: '11999990002' },
+    { nome: 'Carla S.', dia: 5, hora: 14, valor: 180, passo: 14, telefone: '11999990003' },
+    { nome: 'Diego R.', dia: 5, hora: 16.5, valor: 200, passo: 7, telefone: '11999990004' },
+    { nome: 'Elisa P.', dia: 4, hora: 15, valor: 150, passo: 7, telefone: '11999990005' },
+    { nome: 'Fábio T.', dia: 2, hora: 10, valor: 180, passo: 14, telefone: null }
+  ];
+  const b: Banco = { pacientes: [], atendimentos: [], lancamentos: [], logado: false };
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  fict.forEach((f, i) => {
+    const p: Paciente = { id: uid(), nome: f.nome, telefone: f.telefone, ativo: true };
+    b.pacientes.push(p);
+    // primeiro dia da semana certa, 8 semanas atrás
+    const d = new Date(hoje);
+    d.setDate(d.getDate() - 56);
+    while (d.getDay() !== f.dia) d.setDate(d.getDate() + 1);
+    for (let k = 0; d.getTime() < hoje.getTime() + 28 * 864e5; k++, d.setDate(d.getDate() + f.passo)) {
+      const ini = new Date(d);
+      ini.setHours(Math.floor(f.hora), (f.hora % 1) * 60, 0, 0);
+      const fim = new Date(ini.getTime() + 50 * 60000);
+      const passado = ini.getTime() < hoje.getTime();
+      let status: Atendimento['status'] = passado ? 'realizado' : 'agendado';
+      if (passado && (k + i) % 9 === 4) status = 'falta';
+      if (passado && (k + i) % 11 === 6) status = 'remarcar';
+      const cobra = status === 'realizado' || (status === 'falta' && i % 2 === 0);
+      const a = {
+        id: uid(),
+        paciente_id: p.id,
+        inicio: ini.toISOString(),
+        fim: fim.toISOString(),
+        tipo: 'presencial' as const,
+        status,
+        valor: cobra ? f.valor : null,
+        created_at: ini.toISOString()
+      };
+      b.atendimentos.push(a);
+      if (cobra) {
+        const recente = hoje.getTime() - ini.getTime() < 10 * 864e5;
+        b.lancamentos.push({
+          id: uid(),
+          atendimento_id: a.id,
+          valor: f.valor,
+          vencimento: ini.toISOString().slice(0, 10),
+          pago_em: recente && (i === 2 || i === 3) ? null : ini.toISOString(),
+          forma: i % 3 === 1 ? 'dinheiro' : 'pix'
+        });
+      }
+    }
+  });
+  return b;
+}
+
+function carregar(): Banco {
+  const txt = localStorage.getItem(CHAVE);
+  if (txt) return JSON.parse(txt) as Banco;
+  const b = semear();
+  localStorage.setItem(CHAVE, JSON.stringify(b));
+  return b;
+}
+const gravar = (b: Banco) => localStorage.setItem(CHAVE, JSON.stringify(b));
+
+export function criarDemoRepo(): Repo {
+  const ouvintes = new Set<() => void>();
+  const avisar = () => ouvintes.forEach((f) => f());
+  return {
+    demo: true,
+    async usuarioAtual() {
+      return carregar().logado ? 'demo' : null;
+    },
+    async entrar() {
+      const b = carregar();
+      b.logado = true;
+      gravar(b);
+      avisar();
+    },
+    async sair() {
+      const b = carregar();
+      b.logado = false;
+      gravar(b);
+      avisar();
+    },
+    aoMudarLogin(cb) {
+      ouvintes.add(cb);
+      return () => ouvintes.delete(cb);
+    },
+    async perfil() {
+      return { nome: 'Raquel' };
+    },
+    async listarPacientes() {
+      return [...carregar().pacientes].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    },
+    async salvarPaciente(p) {
+      const b = carregar();
+      if (p.id) {
+        const x = b.pacientes.find((y) => y.id === p.id);
+        if (!x) throw new Error('Cliente não encontrada.');
+        x.nome = p.nome;
+        x.telefone = p.telefone;
+        gravar(b);
+        return x;
+      }
+      const novo: Paciente = { id: uid(), nome: p.nome, telefone: p.telefone, ativo: true };
+      b.pacientes.push(novo);
+      gravar(b);
+      return novo;
+    },
+    async listarAtendimentos(de, ate) {
+      const b = carregar();
+      return b.atendimentos
+        .filter((a) => a.inicio >= de && a.inicio < ate)
+        .sort((x, y) => x.inicio.localeCompare(y.inicio))
+        .map((a) => ({ ...a, lancamento: b.lancamentos.find((l) => l.atendimento_id === a.id) ?? null }));
+    },
+    async salvarAtendimento(a) {
+      const b = carregar();
+      let id = a.id;
+      if (!id) {
+        id = uid();
+        b.atendimentos.push({ ...a, id, created_at: new Date().toISOString() });
+      } else {
+        const x = b.atendimentos.find((y) => y.id === id);
+        if (!x) throw new Error('Sessão não encontrada.');
+        Object.assign(x, { ...a, id });
+      }
+      const i = b.lancamentos.findIndex((l) => l.atendimento_id === id);
+      if (a.valor === null) {
+        if (i >= 0) b.lancamentos.splice(i, 1);
+      } else if (i >= 0) {
+        b.lancamentos[i].valor = a.valor;
+      } else {
+        b.lancamentos.push({
+          id: uid(),
+          atendimento_id: id,
+          valor: a.valor,
+          vencimento: a.inicio.slice(0, 10),
+          pago_em: null,
+          forma: null
+        });
+      }
+      gravar(b);
+      return id;
+    },
+    async marcarPagamento(atendimentoId, pagoEm, forma) {
+      const b = carregar();
+      const l = b.lancamentos.find((x) => x.atendimento_id === atendimentoId);
+      if (l) {
+        l.pago_em = pagoEm;
+        l.forma = forma;
+        gravar(b);
+      }
+    }
+  };
+}
