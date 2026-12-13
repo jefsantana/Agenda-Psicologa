@@ -3,7 +3,7 @@ import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
 import { lancar, useDados, type Resultado } from '../store';
-import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, paraReceber, pendente, primeiroNome, somarDias, TAMANHO_PACOTE, valorDeSempre } from '../util';
+import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDeSempre } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 /*
@@ -140,8 +140,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const linhasQuando = [{ dia: novoDia, hora: novaHora, ignorar: marcada?.id ?? null }, ...outros.map((o) => ({ ...o, ignorar: null }))];
   const ocupadoPor = linhasQuando.map((l, i) => {
     const quem = quemEstaNoHorario(l.dia, l.hora, l.ignorar);
-    if (quem) return quem.pacienteId === pacienteId ? `${nome} já tem sessão nesse horário.` : `Nesse horário já tem ${quem.nome} (${quem.hora}).`;
-    if (l.hora && linhasQuando.some((x, j) => j < i && x.dia === l.dia && x.hora === l.hora)) return 'Esse horário já está na lista.';
+    if (quem) return quem.pacienteId === pacienteId ? `${nome} já tem sessão nesse horário.` : `${quem.nome} já está das ${quem.hora} às ${quem.ate}. Escolha outro horário.`;
+    if (linhasQuando.some((x, j) => j < i && seEncostam(x, l))) return 'Esse horário encosta em outro da lista. Cada sessão tem 1 hora.';
     return null;
   });
   const temChoque = ocupadoPor.some(Boolean);

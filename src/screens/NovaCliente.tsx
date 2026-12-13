@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Paciente } from '../data/types';
 import { ir } from '../rotas';
 import { lancar, useDados } from '../store';
-import { brl, deDiaISO, diaISO, juntarDataHora, primeiroNome, somarDias, TAMANHO_PACOTE } from '../util';
+import { brl, deDiaISO, diaISO, juntarDataHora, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE } from '../util';
 
 /** Folha para criar ou editar uma cliente. Na edição, também dá para excluir. */
 export function NovaCliente({
@@ -51,8 +51,8 @@ export function NovaCliente({
   // Trava de horário: ninguém marcado no mesmo horário, nem a mesma hora duas vezes na lista.
   const ocupadoPor = dias.map((d, i) => {
     const quem = quemEstaNoHorario(d.dia, d.hora);
-    if (quem) return `Nesse horário já tem ${quem.nome} (${quem.hora}).`;
-    if (d.hora && dias.some((x, j) => j < i && x.dia === d.dia && x.hora === d.hora)) return 'Esse horário já está na lista.';
+    if (quem) return `${quem.nome} já está das ${quem.hora} às ${quem.ate}. Escolha outro horário.`;
+    if (dias.some((x, j) => j < i && seEncostam(x, d))) return 'Esse horário encosta em outro da lista. Cada sessão tem 1 hora.';
     return null;
   });
   const temChoque = agenda && ocupadoPor.some(Boolean);

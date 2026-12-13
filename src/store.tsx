@@ -22,7 +22,7 @@ interface Dados {
   totalAReceber: number;
   recarregar: () => Promise<void>;
   /** Nome de quem já está marcada nesse horário, ou null se está livre. */
-  quemEstaNoHorario: (dia: string, hora: string, ignorar?: string | null) => { nome: string; hora: string; pacienteId: string } | null;
+  quemEstaNoHorario: (dia: string, hora: string, ignorar?: string | null) => { nome: string; hora: string; ate: string; pacienteId: string } | null;
   /** Quantas sessões a cliente ainda tem marcadas daqui para frente. */
   marcadasDe: (pacienteId: string, ignorar?: string | null) => number;
   /** Garante que o período está carregado (para meses antigos). */
@@ -101,7 +101,7 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
         if (!horarios.length) return;
         const datas = horarios.map((h) => h.inicio);
         const rep = repetidoNaLista(datas);
-        if (rep >= 0) throw new Error(`O horário ${quando(datas[rep])} aparece duas vezes. Troque um deles.`);
+        if (rep >= 0) throw new Error(`${cap(quando(datas[rep]))} fica a menos de 1 hora de outro horário da lista. Troque um deles.`);
         // Busca de novo no banco, para pegar o que foi marcado em outro aparelho.
         const min = Math.min(...datas.map((d) => d.getTime())) - DURACAO_MIN * 60000;
         const max = Math.max(...datas.map((d) => d.getTime())) + DURACAO_MIN * 60000;
@@ -111,7 +111,7 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
           const c = choqueDeHorario(perto, h);
           if (c) {
             const quem = nomes.get(c.paciente_id) ?? 'outra pessoa';
-            throw new Error(`${cap(quando(h.inicio))} já tem ${quem} (${hora(c.inicio)}). Escolha outro horário.`);
+            throw new Error(`${cap(quando(h.inicio))} pega a sessão de ${quem} (das ${hora(c.inicio)} às ${hora(new Date(new Date(c.inicio).getTime() + DURACAO_MIN * 60000).toISOString())}). Escolha outro horário.`);
           }
         }
       },
@@ -216,7 +216,7 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
     quemEstaNoHorario: (dia, h, ignorar) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^\d{2}:\d{2}$/.test(h)) return null;
       const c = choqueDeHorario(atendimentos, { inicio: juntarDataHora(dia, h), ignorar });
-      return c ? { nome: mapa.get(c.paciente_id)?.nome ?? 'Outra pessoa', hora: hora(c.inicio), pacienteId: c.paciente_id } : null;
+      return c ? { nome: mapa.get(c.paciente_id)?.nome ?? 'Outra pessoa', hora: hora(c.inicio), ate: hora(new Date(new Date(c.inicio).getTime() + DURACAO_MIN * 60000).toISOString()), pacienteId: c.paciente_id } : null;
     },
     marcadasDe: (pid, ignorar) => {
       const agora = Date.now();

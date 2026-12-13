@@ -1,6 +1,7 @@
 import type { Atendimento, Paciente } from './data/types';
 
-export const DURACAO_MIN = 50;
+/** Cada sessão ocupa 1 hora inteira na agenda. */
+export const DURACAO_MIN = 60;
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const DIAS_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados'];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -49,7 +50,18 @@ export interface Horario {
 export function choqueDeHorario(todas: Atendimento[], h: Horario): Atendimento | undefined {
   const ini = h.inicio.getTime();
   const fim = ini + DURACAO_MIN * 60000;
-  return todas.find((a) => a.id !== h.ignorar && ocupaHorario(a) && new Date(a.inicio).getTime() < fim && new Date(a.fim).getTime() > ini);
+  // A hora inteira de cada sessão conta, mesmo nas antigas salvas com 50 minutos.
+  return todas.find((a) => {
+    if (a.id === h.ignorar || !ocupaHorario(a)) return false;
+    const aIni = new Date(a.inicio).getTime();
+    return aIni < fim && aIni + DURACAO_MIN * 60000 > ini;
+  });
+}
+
+/** Dois horários (dia + hora) a menos de 1 hora um do outro. */
+export function seEncostam(a: { dia: string; hora: string }, b: { dia: string; hora: string }): boolean {
+  if (!/^\d{2}:\d{2}$/.test(a.hora) || !/^\d{2}:\d{2}$/.test(b.hora)) return false;
+  return Math.abs(juntarDataHora(a.dia, a.hora).getTime() - juntarDataHora(b.dia, b.hora).getTime()) < DURACAO_MIN * 60000;
 }
 
 /** Dois horários da mesma lista que se encostam. Devolve o índice do segundo. */
