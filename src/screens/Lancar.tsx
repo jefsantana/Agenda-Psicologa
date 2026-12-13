@@ -303,7 +303,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
   const titulo: Record<Passo, string> = {
     quem: 'Com quem?',
-    como: 'Como foi?',
+    como: aindaVai ? 'O que mudou?' : 'Como foi?',
     falta: 'Cobrar a falta?',
     quando: modoQuando === 'reag' ? 'Para quando?' : passadoSemSessao ? 'Lançar' : 'Agendar',
     cancelar: 'Cancelar a sessão?',
