@@ -188,7 +188,6 @@ export function NovaCliente({
               inputMode="decimal"
               value={valorTxt}
               onChange={(e) => setValorTxt(e.target.value)}
-              placeholder="Ex.: 100"
               autoComplete="off"
             />
           </label>
