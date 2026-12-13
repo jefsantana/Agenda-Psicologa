@@ -148,7 +148,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
         </p>
         <div style={{ height: 70 }} />
       </main>
-      <Menu ativo="" />
+      <Menu ativo="agenda" />
     </>
   );
 }

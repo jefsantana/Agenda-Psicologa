@@ -152,17 +152,17 @@ export function etiqueta(a: Atendimento, proxima?: Atendimento | null, pc?: NoPa
   switch (a.status) {
     case 'realizado':
       if (pago(a)) return { texto: '✓ Pago', tom: 'ok' };
-      if (emAndamento) return { texto: `Pacote ${pc.pos}/${TAMANHO_PACOTE}`, tom: 'cinza' };
-      return aReceber(a) ? { texto: 'A receber', tom: 'roxo' } : { texto: 'Atendido', tom: 'cinza' };
+      if (emAndamento) return { texto: `Sessão ${pc.pos} de ${TAMANHO_PACOTE}`, tom: 'cinza' };
+      return aReceber(a) ? { texto: 'Falta receber', tom: 'roxo' } : { texto: 'Atendido', tom: 'cinza' };
     case 'falta':
       if (!a.lancamento) return { texto: 'Faltou', tom: 'erro' };
       if (pago(a)) return { texto: 'Faltou · pago', tom: 'erro' };
-      if (emAndamento) return { texto: `Faltou · ${pc.pos}/${TAMANHO_PACOTE}`, tom: 'erro' };
+      if (emAndamento) return { texto: `Faltou · ${pc.pos} de ${TAMANHO_PACOTE}`, tom: 'erro' };
       return { texto: 'Faltou · cobrar', tom: 'erro' };
     case 'remarcar':
-      return { texto: proxima ? `Reagendou p/ ${diaMes(proxima.inicio)}` : 'Reagendou', tom: 'roxo' };
+      return { texto: proxima ? `Mudou para ${diaMes(proxima.inicio)}` : 'Mudou o dia', tom: 'roxo' };
     case 'cancelado':
-      return { texto: 'Desmarcou', tom: 'cinza' };
+      return { texto: 'Cancelou', tom: 'cinza' };
     default:
       return { texto: 'Agendada', tom: 'cinza' };
   }

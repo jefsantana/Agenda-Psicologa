@@ -204,8 +204,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   if (escolhida && !conv && feito && ['ok', 'falta'].includes(feito.res)) {
     const aberto = cobrancas.find((c) => c.paciente_id === escolhida.id && c.tipo === 'pacote' && !c.fechada);
     const pronto = cobrancas.find((c) => c.paciente_id === escolhida.id && c.tipo === 'pacote' && paraReceber(c));
-    if (aberto) pacoteTxt = `Pacote de ${nome}: ${aberto.sessoes.length} de ${TAMANHO_PACOTE}`;
-    else if (pronto) pacoteTxt = `Pacote completo! Já pode receber ${brl(pronto.valor)}.`;
+    if (aberto) pacoteTxt = `${nome} já fez ${aberto.sessoes.length} de ${TAMANHO_PACOTE} sessões.`;
+    else if (pronto) pacoteTxt = `${nome} fez as ${TAMANHO_PACOTE} sessões! Já pode receber ${brl(pronto.valor)}.`;
   }
 
   if (q.get('at') && !at && carregando) return <main className="tela"><div className="vazio">Carregando…</div></main>;

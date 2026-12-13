@@ -58,7 +58,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
   const titulo = (c: Cobranca) => {
     if (c.tipo === 'convenio') return `Sessão de ${diaMes(c.data)} · ${convenio(c.convenio_id)?.nome ?? 'Convênio'}`;
     const ini = c.sessoes[0].inicio;
-    return `Pacote de ${c.sessoes.length} sessões · ${diaMes(ini)} a ${diaMes(c.data)}`;
+    return `${c.sessoes.length} sessões · ${diaMes(ini)} a ${diaMes(c.data)}`;
   };
 
   async function marcar(c: Cobranca, forma: string | null) {
@@ -79,20 +79,20 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
     <>
       <main className="tela">
         <header className="entre">
-          <h1 className="titulo">Recebimentos</h1>
+          <h1 className="titulo">Receber</h1>
           <NavMes mes={mes} rota="recebimentos" />
         </header>
 
         <div className="dois">
           <div className="stat roxo"><span>Recebido no mês</span><strong>{brl(recebidoMes)}</strong></div>
-          <div className="stat lilas"><span>Para receber</span><strong>{brl(totalAReceber)}</strong></div>
+          <div className="stat lilas"><span>Falta receber</span><strong>{brl(totalAReceber)}</strong></div>
         </div>
 
         {erro && <p className="erro-msg">{erro}</p>}
         {carregando && <div className="vazio">Carregando…</div>}
 
         <section className="coluna" style={{ gap: 8 }}>
-          <h2 className="rotulo">Para receber agora</h2>
+          <h2 className="rotulo">Já pode receber</h2>
           {abertos.length === 0 && !carregando && (
             <p className="nota">Nenhum pacote fechado. O aviso aparece aqui e no Hoje quando uma cliente completa {TAMANHO_PACOTE} sessões.</p>
           )}
@@ -115,7 +115,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
 
         {andamento.length > 0 && (
           <section className="coluna" style={{ gap: 6 }}>
-            <h2 className="rotulo">Pacotes em andamento</h2>
+            <h2 className="rotulo">Ainda fazendo as 4 sessões</h2>
             <div className="lista">
               {andamento.map((c) => {
                 const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
@@ -147,7 +147,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                   <span className="cresce coluna" style={{ gap: 0 }}>
                     <span style={{ fontWeight: 500 }}>{nomeP}</span>
                     <span className="detalhe">
-                      {c.tipo === 'pacote' && !c.fechada ? `Adiantado · ${c.sessoes.length} de ${TAMANHO_PACOTE}` : titulo(c)}
+                      {c.tipo === 'pacote' && !c.fechada ? `Pagou antes · ${c.sessoes.length} de ${TAMANHO_PACOTE}` : titulo(c)}
                       {forma ? ` · ${nomeForma(forma)}` : ''}
                     </span>
                   </span>

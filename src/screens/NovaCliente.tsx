@@ -144,8 +144,8 @@ export function NovaCliente({
           </div>
           <p className="detalhe">
             {convId === null
-              ? `Recebe a cada ${TAMANHO_PACOTE} sessões. O app avisa quando o pacote fechar.`
-              : `Convênio: cada sessão fica a receber${escolhido?.valor_sessao ? ` (${brl(escolhido.valor_sessao)})` : ''}.`}
+              ? `Ela mesma paga. Recebe a cada ${TAMANHO_PACOTE} sessões, e o app avisa.`
+              : `Plano de saúde paga. Cada sessão fica para receber${escolhido?.valor_sessao ? ` (${brl(escolhido.valor_sessao)})` : ''}.`}
           </p>
           <button
             type="button"

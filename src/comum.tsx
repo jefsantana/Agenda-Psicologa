@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { ir, voltar } from './rotas';
-import { IcClientes, IcHoje, IcMes, IcReceb, IcVoltar } from './icones';
+import { IcClientes, IcAgenda, IcHoje, IcMes, IcReceb, IcVoltar } from './icones';
 import type { Tom } from './util';
 import { iniciais } from './util';
 
@@ -20,7 +20,7 @@ export function Link({ to, className, children, aria }: { to: string; className?
   );
 }
 
-export function Menu({ ativo }: { ativo: 'hoje' | 'clientes' | 'recebimentos' | 'mes' | '' }) {
+export function Menu({ ativo }: { ativo: 'hoje' | 'agenda' | 'clientes' | 'recebimentos' | 'mes' | '' }) {
   const it = (id: typeof ativo, rot: string, ic: ReactNode) => (
     <a
       href={'#/' + id}
@@ -38,8 +38,9 @@ export function Menu({ ativo }: { ativo: 'hoje' | 'clientes' | 'recebimentos' | 
   return (
     <nav className="menu" aria-label="Menu">
       {it('hoje', 'Hoje', <IcHoje />)}
+      {it('agenda', 'Agenda', <IcAgenda />)}
       {it('clientes', 'Clientes', <IcClientes />)}
-      {it('recebimentos', 'Recebimentos', <IcReceb />)}
+      {it('recebimentos', 'Receber', <IcReceb />)}
       {it('mes', 'Mês', <IcMes />)}
     </nav>
   );

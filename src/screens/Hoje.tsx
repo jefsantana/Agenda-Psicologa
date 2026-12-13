@@ -85,7 +85,7 @@ export function Hoje({ nome }: { nome: string }) {
             <strong>{brl(recebidoHoje)}</strong>
           </div>
           <Link to="recebimentos" className="stat lilas">
-            <span>A receber</span>
+            <span>Falta receber</span>
             <strong>{brl(totalAReceber)}</strong>
           </Link>
         </div>
@@ -111,7 +111,7 @@ export function Hoje({ nome }: { nome: string }) {
           return (
             <button key={c.chave} type="button" className="aviso-pacote press" onClick={() => ir('recebimentos')}>
               <span className="cresce coluna" style={{ gap: 0 }}>
-                <span className="nome">Pacote de {nomeP} fechou</span>
+                <span className="nome">{nomeP} fez as 4 sessões</span>
                 <span className="detalhe">
                   {TAMANHO_PACOTE} sessões até {diaMes(c.data)} · receber <strong>{brl(c.valor)}</strong>
                 </span>
@@ -155,10 +155,10 @@ export function Hoje({ nome }: { nome: string }) {
                           Faltou
                         </button>
                         <button type="button" className="btn claro press txt-roxo" onClick={() => ir(`lancar?at=${a.id}&r=reag`)}>
-                          Reagendar
+                          Mudou o dia
                         </button>
                         <button type="button" className="btn claro press" onClick={() => ir(`lancar?at=${a.id}&r=desm`)}>
-                          Desmarcou
+                          Cancelou
                         </button>
                       </div>
                     </>

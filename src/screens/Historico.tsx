@@ -30,7 +30,7 @@ export function Historico({ id }: { id: string }) {
   const deve = deveDe(id);
   const conv = convenio(p.convenio_id);
   const aberto = !conv ? cobrancas.find((c) => c.paciente_id === id && c.tipo === 'pacote' && !c.fechada) : undefined;
-  const tipoTxt = conv ? `Convênio ${conv.nome}` : `Particular · pacote: ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões`;
+  const tipoTxt = conv ? `Convênio ${conv.nome}` : `Particular · ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões feitas`;
   const zap = linkWhatsApp(p, proxima);
 
   const lista = passadas;
@@ -49,7 +49,7 @@ export function Historico({ id }: { id: string }) {
         <div className="coluna cresce" style={{ gap: 2 }}>
           <h1 className="titulo-m">{p.nome}</h1>
           <span className="sub">{tipoTxt}</span>
-          {deve > 0 && <span className="txt-roxo" style={{ fontSize: 14, fontWeight: 600 }}>A receber: {brl(deve)}</span>}
+          {deve > 0 && <span className="txt-roxo" style={{ fontSize: 14, fontWeight: 600 }}>Falta receber: {brl(deve)}</span>}
         </div>
       </section>
 
