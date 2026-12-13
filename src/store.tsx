@@ -1,5 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Atendimento, Convenio, Paciente, Repo, Status } from './data/types';
+
+/** De quanto em quanto tempo o app busca lançamentos feitos em outro aparelho. */
+const BUSCAR_A_CADA_MS = 30000;
 import { DURACAO_MIN, diaISO, inicioDoDia, juntarDataHora, montarCobrancas, paraReceber, somarDias, type Cobranca, type NoPacote } from './util';
 
 interface Dados {
@@ -24,7 +27,7 @@ interface Dados {
 
 const Ctx = createContext<Dados | null>(null);
 
-export function DadosProvider({ repo, children }: { repo: Repo; children: ReactNode }) {
+export function DadosProvider({ repo: repoBase, children }: { repo: Repo; children: ReactNode }) {
   const [de, setDe] = useState(() => somarDias(inicioDoDia(new Date()), -400));
   const ate = useMemo(() => somarDias(inicioDoDia(new Date()), 400), []);
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
@@ -32,28 +35,135 @@ export function DadosProvider({ repo, children }: { repo: Repo; children: ReactN
   const [convenios, setConvenios] = useState<Convenio[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  // Cada busca e cada lançamento ganham um número. Uma busca antiga nunca
+  // sobrescreve um lançamento mais novo que já está na tela.
+  const buscaAtual = useRef(0);
+  const escritas = useRef(0);
 
-  const recarregar = useCallback(async () => {
+  const buscar = useCallback(async (): Promise<void> => {
+    const minha = ++buscaAtual.current;
+    const escritasAntes = escritas.current;
     try {
-      setErro(null);
       const [p, a, c] = await Promise.all([
-        repo.listarPacientes(),
-        repo.listarAtendimentos(de.toISOString(), ate.toISOString()),
-        repo.listarConvenios()
+        repoBase.listarPacientes(),
+        repoBase.listarAtendimentos(de.toISOString(), ate.toISOString()),
+        repoBase.listarConvenios()
       ]);
+      if (minha !== buscaAtual.current) return;
+      if (escritas.current !== escritasAntes) return void buscar();
+      setErro(null);
       setPacientes(p);
       setAtendimentos(a);
       setConvenios(c);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não consegui carregar os dados.');
+      if (minha === buscaAtual.current) setErro(e instanceof Error ? e.message : 'Não consegui carregar os dados.');
     } finally {
-      setCarregando(false);
+      if (minha === buscaAtual.current) setCarregando(false);
     }
-  }, [repo, de, ate]);
+  }, [repoBase, de, ate]);
 
   useEffect(() => {
-    void recarregar();
-  }, [recarregar]);
+    void buscar();
+  }, [buscar]);
+
+  // Lançamentos feitos em outro aparelho: busca ao voltar para o app e a cada 30 s com ele aberto.
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') void buscar();
+    };
+    document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('focus', aoVoltar);
+    const t = window.setInterval(aoVoltar, BUSCAR_A_CADA_MS);
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar);
+      window.removeEventListener('focus', aoVoltar);
+      window.clearInterval(t);
+    };
+  }, [buscar]);
+
+  /** As telas chamam depois de salvar. Os dados já mudaram na tela; isto só confere com o banco, sem esperar. */
+  const recarregar = useCallback(async () => {
+    void buscar();
+  }, [buscar]);
+
+  // O mesmo banco, mas cada gravação já muda os dados na tela na mesma hora.
+  const repo = useMemo<Repo>(() => {
+    const marcou = () => {
+      escritas.current++;
+    };
+    return {
+      ...repoBase,
+      async salvarPaciente(p) {
+        const novo = await repoBase.salvarPaciente(p);
+        marcou();
+        setPacientes((l) => {
+          const i = l.findIndex((x) => x.id === novo.id);
+          const lista = i >= 0 ? l.map((x) => (x.id === novo.id ? { ...x, ...novo } : x)) : [...l, novo];
+          return lista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        });
+        void buscar();
+        return novo;
+      },
+      async excluirPaciente(id) {
+        await repoBase.excluirPaciente(id);
+        marcou();
+        setPacientes((l) => l.filter((x) => x.id !== id));
+        setAtendimentos((l) => l.filter((x) => x.paciente_id !== id));
+        void buscar();
+      },
+      async salvarConvenio(c) {
+        const novo = await repoBase.salvarConvenio(c);
+        marcou();
+        setConvenios((l) => (l.some((x) => x.id === novo.id) ? l.map((x) => (x.id === novo.id ? { ...x, ...novo } : x)) : [...l, novo]));
+        void buscar();
+        return novo;
+      },
+      async removerConvenio(id) {
+        await repoBase.removerConvenio(id);
+        marcou();
+        setConvenios((l) => l.filter((x) => x.id !== id));
+        void buscar();
+      },
+      async salvarAtendimento(a) {
+        const id = await repoBase.salvarAtendimento(a);
+        marcou();
+        setAtendimentos((l) => {
+          const antes = l.find((x) => x.id === id);
+          const conv = a.convenio_id === undefined ? antes?.convenio_id ?? null : a.convenio_id;
+          const lanc =
+            a.valor === null
+              ? null
+              : antes?.lancamento
+                ? { ...antes.lancamento, valor: a.valor }
+                : { id: 'novo-' + id, atendimento_id: id, valor: a.valor, vencimento: a.inicio.slice(0, 10), pago_em: null, forma: null };
+          const novo: Atendimento = {
+            id,
+            paciente_id: a.paciente_id,
+            inicio: a.inicio,
+            fim: a.fim,
+            tipo: a.tipo,
+            status: a.status,
+            valor: a.valor,
+            convenio_id: conv,
+            created_at: antes?.created_at ?? new Date().toISOString(),
+            lancamento: lanc
+          };
+          const lista = antes ? l.map((x) => (x.id === id ? novo : x)) : [...l, novo];
+          return lista.sort((x, y) => x.inicio.localeCompare(y.inicio));
+        });
+        void buscar();
+        return id;
+      },
+      async marcarPagamento(atendimentoId, pagoEm, forma) {
+        await repoBase.marcarPagamento(atendimentoId, pagoEm, forma);
+        marcou();
+        setAtendimentos((l) =>
+          l.map((x) => (x.id === atendimentoId && x.lancamento ? { ...x, lancamento: { ...x.lancamento, pago_em: pagoEm, forma } } : x))
+        );
+        void buscar();
+      }
+    };
+  }, [repoBase, buscar]);
 
   const cobrir = useCallback((d: Date) => {
     setDe((atual) => (d < atual ? somarDias(d, -31) : atual));
