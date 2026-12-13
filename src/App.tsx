@@ -109,6 +109,11 @@ function Entrar({ repo, aviso0 }: { repo: Repo; aviso0?: string }) {
       {criar && <p className="nota">Por segurança, a conta nova só vê os atendimentos depois de liberada.</p>}
       {aviso && <p className="nota" role="status">{aviso}</p>}
       {erro && <p className="erro-msg" role="alert">{erro}</p>}
+      {repo.demo && modo === 'entrar' && (
+        <button type="button" className="btn escuro press" onClick={() => repo.entrar('', '')}>
+          Entrar na demonstração (sem conta)
+        </button>
+      )}
       <button type="submit" className="btn prim press" disabled={indo}>
         {indo ? 'Aguarde…' : criar ? 'Criar conta' : esqueci ? 'Enviar link' : 'Entrar'}
       </button>
