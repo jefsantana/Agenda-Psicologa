@@ -62,8 +62,12 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
   });
 
-  const falhou = (e: { message: string } | null) => {
-    if (e) throw new Error(e.message);
+  const falhou = (e: { message: string; code?: string } | null) => {
+    if (!e) return;
+    // Regra do banco: duas sessões não podem ocupar o mesmo horário.
+    if (e.code === '23P01' || e.message.includes('atendimentos_sem_conflito'))
+      throw new Error('Esse horário acabou de ser ocupado por outra sessão. Escolha outro horário.');
+    throw new Error(e.message);
   };
 
   return {
