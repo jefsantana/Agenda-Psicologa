@@ -81,8 +81,10 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   useEffect(() => {
     if (!at) return;
     setPacienteId(at.paciente_id);
+    setDia(diaISO(new Date(at.inicio)));
     setHora(hora(at.inicio));
     setNovaHora(hora(at.inicio));
+    setNovoDia(diaLivre(diaISO(new Date(at.inicio)), hora(at.inicio), at.id));
   }, [at?.id]); // eslint-disable-line
 
   // Valor: o da sessão, ou o de sempre da cliente (ou do convênio).
