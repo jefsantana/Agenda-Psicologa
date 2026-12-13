@@ -32,7 +32,12 @@ export function Historico({ id }: { id: string }) {
   const deve = deveDe(id);
   const conv = convenio(p.convenio_id);
   const aberto = !conv ? cobrancas.find((c) => c.paciente_id === id && c.tipo === 'pacote' && !c.fechada) : undefined;
-  const tipoTxt = conv ? `Convênio ${conv.nome}` : `Particular · ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões feitas`;
+  const fechadoSemPagar = !conv && !aberto?.sessoes.length && cobrancas.some((c) => c.paciente_id === id && c.tipo === 'pacote' && c.fechada && !c.paga);
+  const tipoTxt = conv
+    ? (/^conv[êe]nio/i.test(conv.nome) ? conv.nome : `Convênio ${conv.nome}`)
+    : fechadoSemPagar
+      ? `Particular · fez as ${TAMANHO_PACOTE} sessões do pacote`
+      : `Particular · ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões feitas`;
   const zap = linkWhatsApp(p, proxima);
 
   const lista = passadas;

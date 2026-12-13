@@ -67,7 +67,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
   const celula = (d: Date, h: number) => daSemana.filter((a) => mesmoDia(new Date(a.inicio), d) && new Date(a.inicio).getHours() === h);
 
   const trocar = (d: Date) => location.replace(`#/agenda?dia=${diaISO(d)}`);
-  const sexta = somarDias(seg, 4);
+  const sexta = dias.length ? dias[dias.length - 1] : somarDias(seg, 4); // último dia mostrado
   const titulo =
     seg.getMonth() === sexta.getMonth()
       ? `${seg.getDate()} a ${sexta.getDate()} de ${nomeMes(seg.getMonth())}`

@@ -159,6 +159,15 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const jaTem = (d: string, ignorar?: string) =>
     !!pacienteId && atendimentos.some((a) => a.paciente_id === pacienteId && a.id !== ignorar && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(d)));
 
+  // Sugestão para "Mudou o dia": uma semana depois, ou o próximo dia livre nesse horário.
+  const diaLivre = (d: string, h: string, ignorar: string | null) => {
+    for (let n = 7; n < 21; n++) {
+      const x = diaISO(somarDias(deDiaISO(d), n));
+      if (!quemEstaNoHorario(x, h, ignorar) && !jaTem(x, ignorar ?? undefined)) return x;
+    }
+    return diaISO(somarDias(deDiaISO(d), 7));
+  };
+
   // Trava de horário: quem já está marcada em cada linha, e linhas repetidas entre si.
   const linhasQuando = [{ dia: novoDia, hora: novaHora, ignorar: marcada?.id ?? null }, ...outros.map((o) => ({ ...o, ignorar: null }))];
   const ocupadoPor = linhasQuando.map((l, i) => {
@@ -386,7 +395,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
                 </button>
               )}
               {marcada && (pendente(marcada) || marcada.status === 'realizado' || marcada.status === 'falta') && (
-                <button type="button" className="grande-btn press" onClick={() => { setModoQuando('reag'); setNovoDia(diaISO(somarDias(deDiaISO(dia), 7))); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
+                <button type="button" className="grande-btn press" onClick={() => { setModoQuando('reag'); setNovoDia(diaLivre(dia, horaS, marcada?.id ?? null)); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
                   <span>Mudou o dia</span>
                   <i className="bola cinza">→</i>
                 </button>
@@ -433,7 +442,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             </label>
             <label className="campo">
               Horário
-              <input type="time" value={novaHora} onChange={(e) => setNovaHora(e.target.value)} />
+              <input type="time" value={novaHora} onChange={(e) => { setNovaHora(e.target.value); if (horaOk(e.target.value) && erro === 'Escolha o horário.') setErro(null); }} />
             </label>
           </div>
           <p className="resumo-linha" style={{ margin: 0 }}>{diaEmPalavras(novoDia)}{novaHora ? ` · ${novaHora}` : ''}</p>

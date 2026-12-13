@@ -144,7 +144,7 @@ export function Hoje({ nome }: { nome: string }) {
                     <span className="cresce coluna" style={{ gap: 0 }}>
                       <span className="nome">{nomeP}</span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>
-                        {eAgora ? 'Agora' : semLancar(a) ? 'Já passou, sem lançar' : 'Próxima'} · {hora(a.inicio)}
+                        {lancada ? 'Lançada' : eAgora ? 'Agora' : semLancar(a) ? 'Já passou, sem lançar' : 'Próxima'} · {hora(a.inicio)}
                         {v ? ` · ${brl(v)}` : ''}
                       </span>
                     </span>
