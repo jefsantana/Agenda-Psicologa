@@ -233,6 +233,23 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     }
   }
 
+  // Dia que já passou, sem sessão marcada: o normal é lançar como atendido.
+  const passadoSemSessao =
+    modoQuando === 'agendar' && !marcada && !feito && !!pacienteId && outros.length === 0 && deDiaISO(novoDia) < inicioDoDia(hoje);
+  const [lancarOk, setLancarOk] = useState(false);
+  function lancarAtendidoNoDia() {
+    if (!horaOk(novaHora || horaS)) return setErro('Escolha o horário.');
+    setDia(novoDia);
+    setHora(novaHora || horaS);
+    setLancarOk(true);
+  }
+  useEffect(() => {
+    if (lancarOk && dia === novoDia) {
+      setLancarOk(false);
+      salvar('ok');
+    }
+  }, [lancarOk, dia, horaS]); // eslint-disable-line
+
   // Próxima semana com o horário livre (pula semanas já ocupadas, até 8).
   function proximaLivre(base: { dia: string; hora: string }): string {
     let d = somarDias(deDiaISO(base.dia), 7);
@@ -460,11 +477,18 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             </div>
           )}
 
-          <button type="button" className="grande-btn roxo press" disabled={salvando || temChoque} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
-            <span>{temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : avisoMuitas ? 'Marcar mesmo assim' : outros.length ? `Marcar ${outros.length + 1} sessões` : 'Marcar'}</span>
+          {passadoSemSessao && (
+            <button type="button" className="grande-btn roxo press" disabled={salvando || temChoque} onClick={lancarAtendidoNoDia} style={{ marginTop: 8 }}>
+              <span>{temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : 'Atendido'}</span>
+              <small>Lançar a sessão de {quandoTxt(novoDia, novaHora || horaS)} como feita</small>
+            </button>
+          )}
+
+          <button type="button" className={passadoSemSessao ? 'grande-btn press' : 'grande-btn roxo press'} disabled={salvando || temChoque} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
+            <span>{temChoque && !passadoSemSessao ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : avisoMuitas ? 'Marcar mesmo assim' : outros.length ? `Marcar ${outros.length + 1} sessões` : passadoSemSessao ? 'Só marcar, sem lançar' : 'Marcar'}</span>
           </button>
 
-          {modoQuando === 'agendar' && !marcada && !feito && pacienteId && deDiaISO(dia) <= inicioDoDia(hoje) && (
+          {modoQuando === 'agendar' && !marcada && !feito && pacienteId && !passadoSemSessao && deDiaISO(dia) <= inicioDoDia(hoje) && (
             <button type="button" className="link-roxo" style={{ alignSelf: 'center', marginTop: 4 }} onClick={() => { setHora(novaHora || horaS); ir('como'); }}>
               Atendeu {mesmoDia(deDiaISO(dia), hoje) ? 'hoje' : 'nesse dia'} sem estar marcada? Lançar como atendido
             </button>

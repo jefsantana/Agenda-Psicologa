@@ -33,6 +33,8 @@ export function Hoje({ nome }: { nome: string }) {
   const desm = doDia.filter((a) => a.status === 'cancelado').length;
   const atendidas = doDia.filter((a) => a.status === 'realizado').length;
   const aAtender = doDia.filter(pendente).length;
+  // Sessão que já terminou e ainda não foi lançada.
+  const semLancar = (a: (typeof doDia)[number]) => pendente(a) && new Date(a.fim).getTime() < agora.getTime();
   const numeros: [number, string][] = [
     [atendidas, atendidas === 1 ? 'atendida' : 'atendidas'],
     [aAtender, 'a atender'],
@@ -142,7 +144,7 @@ export function Hoje({ nome }: { nome: string }) {
                     <span className="cresce coluna" style={{ gap: 0 }}>
                       <span className="nome">{nomeP}</span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>
-                        {eAgora ? 'Agora' : 'Próxima'} · {hora(a.inicio)}
+                        {eAgora ? 'Agora' : semLancar(a) ? 'Já passou, sem lançar' : 'Próxima'} · {hora(a.inicio)}
                         {v ? ` · ${brl(v)}` : ''}
                       </span>
                     </span>
@@ -174,12 +176,13 @@ export function Hoje({ nome }: { nome: string }) {
               );
             }
             return (
-              <button key={a.id} type="button" className="card press" onClick={() => ir(`lancar?at=${a.id}`)}>
+              <button key={a.id} type="button" className={'card press' + (semLancar(a) ? ' sem-lancar' : '')} onClick={() => ir(`lancar?at=${a.id}`)}>
                 <span className="cresce coluna" style={{ gap: 0 }}>
                   <span className="nome">{nomeP}</span>
                   <span className={'detalhe' + (a.status === 'remarcar' || a.status === 'cancelado' ? ' riscado' : '')}>{hora(a.inicio)}</span>
                 </span>
                 {!pendente(a) && <Pill tom={et.tom}>{et.texto}</Pill>}
+                {semLancar(a) && <Pill tom="erro">Sem lançar</Pill>}
               </button>
             );
           })}

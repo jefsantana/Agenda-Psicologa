@@ -10,17 +10,21 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
   const anterior = new Date(mes.getFullYear(), mes.getMonth() - 1, 1);
 
   const doM = atendimentos.filter((a) => doMes(a, mes));
-  const recebidoEm = (m: Date) =>
+  // ateDia: conta só até esse dia do mês (para comparar o mês em andamento com os mesmos dias do anterior).
+  const recebidoEm = (m: Date, ateDia = 31) =>
     cobrancas
       .filter((c) => c.paga)
       .filter((c) => {
         const d = new Date(pagoEm(c) as string);
-        return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth();
+        return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth() && d.getDate() <= ateDia;
       })
       .reduce((s, c) => s + c.valor, 0);
+  const hojeD = new Date();
+  const mesAtual = mes.getFullYear() === hojeD.getFullYear() && mes.getMonth() === hojeD.getMonth();
   const recebido = recebidoEm(mes);
   const falta = totalAReceber;
-  const recebidoAnt = recebidoEm(anterior);
+  // No mês em andamento, compara com os mesmos dias do mês anterior (1 a hoje).
+  const recebidoAnt = recebidoEm(anterior, mesAtual ? hojeD.getDate() : 31);
   const sessoes = doM.filter((a) => a.status === 'realizado').length;
   const faltas = doM.filter((a) => a.status === 'falta').length;
   const clientes = new Set(doM.filter((a) => a.status === 'realizado' || a.status === 'falta').map((a) => a.paciente_id)).size;
@@ -61,9 +65,11 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
   let frase = '';
   if (recebidoAnt > 0 && recebido > 0) {
     const pct = Math.round(((recebido - recebidoAnt) / recebidoAnt) * 100);
+    const nomeAnt = mesCapital(anterior.getMonth()).toLowerCase();
+    const comparado = mesAtual ? `nos mesmos dias de ${nomeAnt} (1 a ${hojeD.getDate()})` : `em ${nomeAnt}`;
     frase = pct === 0
-      ? `Igual a ${mesCapital(anterior.getMonth()).toLowerCase()}.`
-      : `${Math.abs(pct)}% ${pct > 0 ? 'a mais' : 'a menos'} que em ${mesCapital(anterior.getMonth()).toLowerCase()}.`;
+      ? `Igual ao que entrou ${comparado}.`
+      : `${Math.abs(pct)}% ${pct > 0 ? 'a mais' : 'a menos'} que ${comparado}.`;
   }
 
   return (

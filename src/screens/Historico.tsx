@@ -24,7 +24,9 @@ export function Historico({ id }: { id: string }) {
   const agora = new Date().toISOString();
   const dela = atendimentos.filter((a) => a.paciente_id === id).sort((a, b) => b.inicio.localeCompare(a.inicio));
   const passadas = dela.filter((a) => a.inicio <= agora || !pendente(a));
-  const proxima = dela.filter((a) => a.inicio > agora && pendente(a)).sort((a, b) => a.inicio.localeCompare(b.inicio))[0] ?? null;
+  const futuras = dela.filter((a) => a.inicio > agora && pendente(a)).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const proxima = futuras[0] ?? null;
+  const outrasMarcadas = futuras.slice(1);
   const feitas = dela.filter((a) => a.status === 'realizado').length;
   const faltas = dela.filter((a) => a.status === 'falta').length;
   const deve = deveDe(id);
@@ -63,6 +65,9 @@ export function Historico({ id }: { id: string }) {
           <span className="cresce coluna" style={{ gap: 0 }}>
             <span className="detalhe">Próxima sessão</span>
             <span className="nome">{dataGrupo(new Date(proxima.inicio))} · {hora(proxima.inicio)}</span>
+            <button type="button" className="link-roxo" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => ir(`lancar?at=${proxima.id}`)}>
+              Mudar o dia ou cancelar
+            </button>
           </span>
           {zap && (
             <a className="btn zap press" style={{ width: 'auto', padding: '0 14px', height: 40 }} href={zap} target="_blank" rel="noopener noreferrer">
@@ -70,6 +75,22 @@ export function Historico({ id }: { id: string }) {
             </a>
           )}
         </div>
+      )}
+      {outrasMarcadas.length > 0 && (
+        <section className="lista">
+          <p className="detalhe" style={{ margin: 0, padding: '10px 14px 4px' }}>
+            Também {outrasMarcadas.length === 1 ? 'marcada' : `marcadas (${outrasMarcadas.length})`} · toque para mudar o dia ou cancelar
+          </p>
+          {outrasMarcadas.map((a) => (
+            <button key={a.id} type="button" className="item press" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', textAlign: 'left', font: 'inherit', color: 'inherit' }} onClick={() => ir(`lancar?at=${a.id}`)}>
+              <span className="cresce coluna" style={{ gap: 0 }}>
+                <span className="nome" style={{ fontWeight: 500 }}>{dataGrupo(new Date(a.inicio))}</span>
+                <span className="detalhe">{hora(a.inicio)}</span>
+              </span>
+              <Pill tom="roxo">Marcada</Pill>
+            </button>
+          ))}
+        </section>
       )}
       {!proxima && zap && (
         <a className="btn zap press" href={zap} target="_blank" rel="noopener noreferrer">

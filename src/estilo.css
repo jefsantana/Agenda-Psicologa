@@ -291,3 +291,6 @@ button.card { font: inherit; }
   .campos-sessao { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .campos-sessao > :first-child { grid-column: 1 / -1; }
 }
+
+/* Hoje: sessão que já passou e não foi lançada. */
+.card.sem-lancar { border-color: var(--vermelho); border-left-width: 4px; }
