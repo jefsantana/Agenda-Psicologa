@@ -9,13 +9,6 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Junta o valor por sessão (tabela cliente_valores) na cliente. */
-function comValor(row: Record<string, unknown>): Paciente {
-  const { cliente_valores: cv, ...resto } = row;
-  const v = Array.isArray(cv) ? cv[0] : cv;
-  return { ...(resto as unknown as Paciente), valor_sessao: num((v as { valor_sessao?: unknown } | null)?.valor_sessao) };
-}
-
 function normalizar(row: Record<string, unknown>): Atendimento {
   const l = row.lancamentos as unknown;
   const lanc = (Array.isArray(l) ? l[0] : l) as Lancamento | null | undefined;
@@ -159,10 +152,15 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
     async listarPacientes() {
       const { data, error } = await sb
         .from('pacientes')
-        .select('id, nome, telefone, convenio_id, ativo, created_at, cliente_valores(valor_sessao)')
+        .select('id, nome, telefone, convenio_id, ativo, created_at')
         .order('nome');
       falhou(error);
-      return ((data ?? []) as Record<string, unknown>[]).map(comValor);
+      // Valor por sessão (tabela à parte). Se falhar, a lista sai sem o valor, mas sai.
+      const vals = await sb.from('cliente_valores').select('paciente_id, valor_sessao');
+      const mapa = new Map<string, number | null>(
+        vals.error ? [] : ((vals.data ?? []) as { paciente_id: string; valor_sessao: unknown }[]).map((v) => [v.paciente_id, num(v.valor_sessao)])
+      );
+      return ((data ?? []) as Paciente[]).map((p) => ({ ...p, valor_sessao: mapa.get(p.id) ?? null }));
     },
     async salvarPaciente(p) {
       let salvo: Paciente;
