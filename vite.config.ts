@@ -30,6 +30,8 @@ export default defineConfig({
         // Só guarda os arquivos do app. Dados dos pacientes nunca ficam no cache.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: null,
+        // Avisos no celular (notificações).
+        importScripts: ['push-sw.js'],
         runtimeCaching: []
       }
     })

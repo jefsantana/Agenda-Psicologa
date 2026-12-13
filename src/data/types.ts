@@ -94,4 +94,8 @@ export interface Repo {
   /** Confere no banco se os horários estão livres. Dá erro dizendo quem já está lá. */
   checarHorarios?(horarios: { inicio: Date; ignorar?: string | null }[]): Promise<void>;
   marcarPagamento(atendimentoId: string, pagoEm: string | null, forma: string | null): Promise<void>;
+  /** Chave pública para ligar os avisos no celular. */
+  chaveAvisos?(): Promise<string | null>;
+  /** Guarda o celular que aceitou receber avisos. */
+  guardarAvisos?(inscricao: { endpoint: string; p256dh: string; auth: string }): Promise<void>;
 }

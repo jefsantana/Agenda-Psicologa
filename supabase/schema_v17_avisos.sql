@@ -1,0 +1,9 @@
+-- v17: avisos no celular (aplicado em 13/12/2026, a pedido do Jef).
+-- Tabelas novas: push_inscricoes (celulares que aceitaram) e push_enviados (para não repetir).
+-- As chaves dos avisos e a senha interna ficam no cofre do banco (Vault), nunca no código.
+-- A função de servidor "avisos" (supabase/functions/avisos) gera as chaves na primeira vez.
+-- O agendador (pg_cron, job "avisos-no-celular") chama a função a cada 5 minutos.
+-- Ver a migração "avisos_no_celular" no Supabase para o SQL completo.
+--
+-- Para desligar os avisos:
+--   select cron.unschedule('avisos-no-celular');

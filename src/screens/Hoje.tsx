@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, Menu, Pill } from '../comum';
 import { IcMais } from '../icones';
 import { ir } from '../rotas';
+import { LigarAvisos } from '../avisos';
 import { desfazer, lancarRapido, useDados } from '../store';
 import type { Atendimento } from '../data/types';
 import { brl, dataLonga, diaISO, diaMes, etiqueta, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDeSempre } from '../util';
@@ -78,6 +79,8 @@ export function Hoje({ nome }: { nome: string }) {
             {saudacao(agora)}, <em>{primeiroNome(nome)}</em>
           </h1>
         </header>
+
+        <LigarAvisos repo={repo} />
 
         <div className="dois" style={{ paddingBottom: 6 }}>
           <div className="stat roxo">

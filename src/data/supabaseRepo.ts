@@ -241,6 +241,15 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
         .update({ pago_em: pagoEm, forma })
         .eq('atendimento_id', atendimentoId);
       falhou(error);
+    },
+    async chaveAvisos() {
+      const { data, error } = await sb.rpc('push_chave_publica');
+      falhou(error);
+      return (data as string | null) ?? null;
+    },
+    async guardarAvisos(i) {
+      const { error } = await sb.from('push_inscricoes').upsert(i, { onConflict: 'endpoint' });
+      falhou(error);
     }
   };
 }
