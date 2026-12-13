@@ -15,6 +15,16 @@ type Passo = 'quem' | 'como' | 'falta' | 'quando' | 'cancelar' | 'salvo';
 type Dia = { dia: string; hora: string };
 
 const horaOk = (h: string) => /^\d{2}:\d{2}$/.test(h);
+const SEMANA_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+/** "Hoje, sábado 12/12", "Amanhã, domingo 13/12" ou "Sábado 19/12". */
+function diaEmPalavras(d: string): string {
+  const data = deDiaISO(d);
+  const base = `${SEMANA_LONGA[data.getDay()]} ${String(data.getDate()).padStart(2, '0')}/${String(data.getMonth() + 1).padStart(2, '0')}`;
+  const dif = Math.round((data.getTime() - inicioDoDia(new Date()).getTime()) / 86400000);
+  if (dif === 0) return `Hoje, ${base}`;
+  if (dif === 1) return `Amanhã, ${base}`;
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
 const quandoTxt = (d: string, h: string) => `${dataGrupo(deDiaISO(d))}${h ? ' · ' + h : ''}`;
 
 export function Lancar({ q }: { q: URLSearchParams }) {
@@ -306,7 +316,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
               </button>
             </>
           )}
-          <button type="button" className="grande-btn press txt-roxo" onClick={() => { setModoQuando('agendar'); setNovoDia(diaISO(somarDias(deDiaISO(dia), 7))); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
+          <button type="button" className="grande-btn press txt-roxo" onClick={() => { setModoQuando('agendar'); setNovoDia(marcada ? diaISO(somarDias(deDiaISO(dia), 7)) : dia); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
             <span>Agendar sessões</span>
           </button>
 
@@ -368,6 +378,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
               <input type="time" value={novaHora} onChange={(e) => setNovaHora(e.target.value)} />
             </label>
           </div>
+          <p className="resumo-linha" style={{ margin: 0 }}>{diaEmPalavras(novoDia)}{novaHora ? ` · ${novaHora}` : ''}</p>
           {ocupadoPor[0] ? <p className="detalhe txt-erro">{ocupadoPor[0]}</p> : jaTem(novoDia, marcada?.id) && <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>}
 
           {outros.map((o, i) => (
