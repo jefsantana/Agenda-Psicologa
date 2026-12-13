@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Paciente } from '../data/types';
 import { ir } from '../rotas';
 import { lancar, useDados } from '../store';
-import { brl, deDiaISO, diaISO, somarDias, TAMANHO_PACOTE } from '../util';
+import { brl, deDiaISO, diaISO, juntarDataHora, somarDias, TAMANHO_PACOTE } from '../util';
 
 /** Folha para criar ou editar uma cliente. Na edição, também dá para excluir. */
 export function NovaCliente({
@@ -19,7 +19,7 @@ export function NovaCliente({
   /** Mostra os dias das sessões no mesmo cadastro (botão Nova em Clientes). */
   comAgenda?: boolean;
 }) {
-  const { repo, recarregar, convenios, convenio, atendimentos } = useDados();
+  const { repo, recarregar, convenios, convenio, atendimentos, quemEstaNoHorario } = useDados();
   const [nome, setNome] = useState(editar?.nome ?? '');
   const [convId, setConvId] = useState<string | null>(editar?.convenio_id ?? null);
   const [erro, setErro] = useState<string | null>(null);
@@ -48,6 +48,15 @@ export function NovaCliente({
   const opcoes = convenios.filter((c) => c.ativo || c.id === atual?.id);
   const sessoes = editar ? atendimentos.filter((a) => a.paciente_id === editar.id).length : 0;
 
+  // Trava de horário: ninguém marcado no mesmo horário, nem a mesma hora duas vezes na lista.
+  const ocupadoPor = dias.map((d, i) => {
+    const quem = quemEstaNoHorario(d.dia, d.hora);
+    if (quem) return `Nesse horário já tem ${quem}.`;
+    if (d.hora && dias.some((x, j) => j < i && x.dia === d.dia && x.hora === d.hora)) return 'Esse horário já está na lista.';
+    return null;
+  });
+  const temChoque = agenda && ocupadoPor.some(Boolean);
+
   async function salvar() {
     if (!nome.trim()) {
       setErro('Escreva o nome da cliente.');
@@ -57,7 +66,20 @@ export function NovaCliente({
       setErro('Escolha o horário de cada dia.');
       return;
     }
+    if (temChoque) {
+      setErro('Tem horário ocupado. Troque antes de salvar.');
+      return;
+    }
     setSalvando(true);
+    if (agenda && dias.length) {
+      try {
+        await repo.checarHorarios?.(dias.map((d) => ({ inicio: juntarDataHora(d.dia, d.hora) })));
+      } catch (e) {
+        setSalvando(false);
+        setErro(e instanceof Error ? e.message : 'Não consegui conferir os horários.');
+        return;
+      }
+    }
     try {
       const p = await repo.salvarPaciente({ id: editar?.id, nome: nome.trim(), convenio_id: convId });
       if (agenda && dias.length) {
@@ -174,6 +196,7 @@ export function NovaCliente({
                   <input type="time" value={d.hora} onChange={(e) => mudarDia(i, 'hora', e.target.value)} />
                 </label>
                 <button type="button" className="redondo press" aria-label="Tirar este dia" onClick={() => setDias((l) => l.filter((_, j) => j !== i))}>×</button>
+                {ocupadoPor[i] && <p className="detalhe txt-erro" style={{ gridColumn: '1 / -1', margin: 0 }}>{ocupadoPor[i]}</p>}
               </div>
             ))}
             <div className="dois" style={{ gap: 8 }}>
@@ -184,8 +207,8 @@ export function NovaCliente({
         )}
 
         {erro && <p className="erro-msg">{erro}</p>}
-        <button type="button" className="btn prim press" disabled={salvando} onClick={salvar}>
-          {salvando ? 'Salvando…' : agenda && dias.length ? `Salvar e marcar ${dias.length} ${dias.length === 1 ? 'sessão' : 'sessões'}` : 'Salvar'}
+        <button type="button" className="btn prim press" disabled={salvando || temChoque} onClick={salvar}>
+          {temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : agenda && dias.length ? `Salvar e marcar ${dias.length} ${dias.length === 1 ? 'sessão' : 'sessões'}` : 'Salvar'}
         </button>
         {editar && (
           <button type="button" className="btn link txt-erro" style={{ justifyContent: 'center' }} onClick={() => setConfirmar(true)}>

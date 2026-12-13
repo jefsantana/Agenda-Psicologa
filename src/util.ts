@@ -36,6 +36,29 @@ export function juntarDataHora(dia: string, hora: string): Date {
   return d;
 }
 
+/** Sessão que ocupa o horário. Falta, cancelada e remarcada deixam o horário livre. */
+export const ocupaHorario = (a: Atendimento) => a.status !== 'falta' && a.status !== 'cancelado' && a.status !== 'remarcar';
+
+export interface Horario {
+  inicio: Date;
+  /** Sessão que está sendo mudada (não conta como choque com ela mesma). */
+  ignorar?: string | null;
+}
+
+/** Sessão que já está nesse horário (as sessões duram DURACAO_MIN). */
+export function choqueDeHorario(todas: Atendimento[], h: Horario): Atendimento | undefined {
+  const ini = h.inicio.getTime();
+  const fim = ini + DURACAO_MIN * 60000;
+  return todas.find((a) => a.id !== h.ignorar && ocupaHorario(a) && new Date(a.inicio).getTime() < fim && new Date(a.fim).getTime() > ini);
+}
+
+/** Dois horários da mesma lista que se encostam. Devolve o índice do segundo. */
+export function repetidoNaLista(lista: Date[]): number {
+  for (let i = 0; i < lista.length; i++)
+    for (let j = 0; j < i; j++) if (Math.abs(lista[i].getTime() - lista[j].getTime()) < DURACAO_MIN * 60000) return i;
+  return -1;
+}
+
 export const hora = (iso: string) => {
   const d = new Date(iso);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;

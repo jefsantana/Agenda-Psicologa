@@ -91,5 +91,7 @@ export interface Repo {
   removerConvenio(id: string): Promise<void>;
   listarAtendimentos(de: string, ate: string): Promise<Atendimento[]>;
   salvarAtendimento(a: SalvarAtendimento): Promise<string>;
+  /** Confere no banco se os horários estão livres. Dá erro dizendo quem já está lá. */
+  checarHorarios?(horarios: { inicio: Date; ignorar?: string | null }[]): Promise<void>;
   marcarPagamento(atendimentoId: string, pagoEm: string | null, forma: string | null): Promise<void>;
 }

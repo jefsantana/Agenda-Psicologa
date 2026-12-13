@@ -18,7 +18,7 @@ const horaOk = (h: string) => /^\d{2}:\d{2}$/.test(h);
 const quandoTxt = (d: string, h: string) => `${dataGrupo(deDiaISO(d))}${h ? ' · ' + h : ''}`;
 
 export function Lancar({ q }: { q: URLSearchParams }) {
-  const { atendimentos, pacientes, paciente, convenio, cobrancas, repo, recarregar, carregando } = useDados();
+  const { atendimentos, pacientes, paciente, convenio, cobrancas, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
   const at = q.get('at') ? atendimentos.find((a) => a.id === q.get('at')) ?? null : null;
   const hoje = new Date();
   const diaInicial = q.get('dia') ?? (at ? diaISO(new Date(at.inicio)) : diaISO(hoje));
@@ -135,6 +135,16 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const tirarOutro = (i: number) => setOutros((l) => l.filter((_, j) => j !== i));
   const jaTem = (d: string, ignorar?: string) =>
     !!pacienteId && atendimentos.some((a) => a.paciente_id === pacienteId && a.id !== ignorar && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(d)));
+
+  // Trava de horário: quem já está marcada em cada linha, e linhas repetidas entre si.
+  const linhasQuando = [{ dia: novoDia, hora: novaHora, ignorar: marcada?.id ?? null }, ...outros.map((o) => ({ ...o, ignorar: null }))];
+  const ocupadoPor = linhasQuando.map((l, i) => {
+    const quem = quemEstaNoHorario(l.dia, l.hora, l.ignorar);
+    if (quem) return `Nesse horário já tem ${quem}.`;
+    if (l.hora && linhasQuando.some((x, j) => j < i && x.dia === l.dia && x.hora === l.hora)) return 'Esse horário já está na lista.';
+    return null;
+  });
+  const temChoque = ocupadoPor.some(Boolean);
 
   async function salvar(res: Resultado, cobrar = true) {
     setErro(null);
@@ -341,7 +351,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
               <input type="time" value={novaHora} onChange={(e) => setNovaHora(e.target.value)} />
             </label>
           </div>
-          {jaTem(novoDia, marcada?.id) && <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>}
+          {ocupadoPor[0] ? <p className="detalhe txt-erro">{ocupadoPor[0]}</p> : jaTem(novoDia, marcada?.id) && <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>}
 
           {outros.map((o, i) => (
             <div key={i} className="coluna" style={{ gap: 4 }}>
@@ -356,7 +366,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
                 </label>
                 <button type="button" className="redondo press" aria-label="Tirar este dia" onClick={() => tirarOutro(i)}>×</button>
               </div>
-              {(jaTem(o.dia) || o.dia === novoDia || outros.some((x, j) => j < i && x.dia === o.dia)) && (
+              {ocupadoPor[i + 1] ? <p className="detalhe txt-erro">{ocupadoPor[i + 1]}</p> : (jaTem(o.dia) || o.dia === novoDia || outros.some((x, j) => j < i && x.dia === o.dia)) && (
                 <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>
               )}
             </div>
@@ -367,8 +377,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             <button type="button" className="chip press" onClick={() => maisDias(3)}>+ 3 semanas seguidas</button>
           </div>
 
-          <button type="button" className="grande-btn roxo press" disabled={salvando} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
-            <span>{salvando ? 'Salvando…' : outros.length ? `Marcar ${outros.length + 1} sessões` : 'Marcar'}</span>
+          <button type="button" className="grande-btn roxo press" disabled={salvando || temChoque} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
+            <span>{temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : outros.length ? `Marcar ${outros.length + 1} sessões` : 'Marcar'}</span>
           </button>
         </section>
       )}

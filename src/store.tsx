@@ -3,7 +3,7 @@ import type { Atendimento, Convenio, Paciente, Repo, Status } from './data/types
 
 /** De quanto em quanto tempo o app busca lançamentos feitos em outro aparelho. */
 const BUSCAR_A_CADA_MS = 30000;
-import { DURACAO_MIN, diaISO, inicioDoDia, juntarDataHora, montarCobrancas, paraReceber, somarDias, type Cobranca, type NoPacote } from './util';
+import { DURACAO_MIN, choqueDeHorario, diaISO, diaMes, hora, inicioDoDia, juntarDataHora, montarCobrancas, paraReceber, repetidoNaLista, somarDias, type Cobranca, type Horario, type NoPacote } from './util';
 
 interface Dados {
   repo: Repo;
@@ -21,6 +21,8 @@ interface Dados {
   deveDe: (pacienteId: string) => number;
   totalAReceber: number;
   recarregar: () => Promise<void>;
+  /** Nome de quem já está marcada nesse horário, ou null se está livre. */
+  quemEstaNoHorario: (dia: string, hora: string, ignorar?: string | null) => string | null;
   /** Garante que o período está carregado (para meses antigos). */
   cobrir: (de: Date) => void;
 }
@@ -93,6 +95,24 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
     };
     return {
       ...repoBase,
+      async checarHorarios(horarios) {
+        if (!horarios.length) return;
+        const datas = horarios.map((h) => h.inicio);
+        const rep = repetidoNaLista(datas);
+        if (rep >= 0) throw new Error(`O horário ${quando(datas[rep])} aparece duas vezes. Troque um deles.`);
+        // Busca de novo no banco, para pegar o que foi marcado em outro aparelho.
+        const min = Math.min(...datas.map((d) => d.getTime())) - DURACAO_MIN * 60000;
+        const max = Math.max(...datas.map((d) => d.getTime())) + DURACAO_MIN * 60000;
+        const perto = await repoBase.listarAtendimentos(new Date(min).toISOString(), new Date(max).toISOString());
+        const nomes = new Map((await repoBase.listarPacientes()).map((p) => [p.id, p.nome]));
+        for (const h of horarios) {
+          const c = choqueDeHorario(perto, h);
+          if (c) {
+            const quem = nomes.get(c.paciente_id) ?? 'outra pessoa';
+            throw new Error(`${cap(quando(h.inicio))} já tem ${quem} (${hora(c.inicio)}). Escolha outro horário.`);
+          }
+        }
+      },
       async salvarPaciente(p) {
         const novo = await repoBase.salvarPaciente(p);
         marcou();
@@ -191,6 +211,11 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
     deveDe: (id) => devendo.get(id) ?? 0,
     totalAReceber: [...devendo.values()].reduce((s, v) => s + v, 0),
     recarregar,
+    quemEstaNoHorario: (dia, h, ignorar) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^\d{2}:\d{2}$/.test(h)) return null;
+      const c = choqueDeHorario(atendimentos, { inicio: juntarDataHora(dia, h), ignorar });
+      return c ? `${mapa.get(c.paciente_id)?.nome ?? 'Outra pessoa'} (${hora(c.inicio)})` : null;
+    },
     cobrir
   };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
@@ -232,6 +257,13 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
     repo.salvarAtendimento({ ...base, id, status, valor, inicio, fim: fimISO });
 
   const id0 = l.atendimento?.id ?? null;
+
+  // Trava: nunca duas pessoas no mesmo horário. Confere tudo antes de salvar qualquer coisa.
+  const horarios: Horario[] = [];
+  if (l.resultado === 'agendar' || l.resultado === 'ok') horarios.push({ inicio: ini, ignorar: id0 });
+  if (l.resultado === 'reag' && l.novoDia && l.novaHora) horarios.push({ inicio: juntarDataHora(l.novoDia, l.novaHora), ignorar: id0 });
+  for (const o of l.outrosDias ?? []) horarios.push({ inicio: juntarDataHora(o.dia, o.hora) });
+  await repo.checarHorarios?.(horarios);
 
   await lancarPrincipal();
   // Outros dias pedidos na mesma tela: cada um vira uma sessão marcada.
@@ -281,6 +313,13 @@ export async function receber(repo: Repo, c: Cobranca, pagoEm: string | null, fo
 /** Volta a sessão para "Agendada" (Desfazer). */
 export async function desfazer(repo: Repo, a: Atendimento) {
   await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: 'agendado', valor: null, convenio_id: a.convenio_id });
+}
+
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+/** "seg 14/12 às 10:00" */
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+function quando(d: Date): string {
+  return `${SEMANA[d.getDay()]} ${diaMes(d)} às ${hora(d.toISOString())}`;
 }
 
 export const hojeISO = () => diaISO(new Date());
