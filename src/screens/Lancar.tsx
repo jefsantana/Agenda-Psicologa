@@ -3,7 +3,7 @@ import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
 import { lancar, useDados, type Resultado } from '../store';
-import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 /*
@@ -240,8 +240,20 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     return diaISO(d);
   }
 
+  // Base da próxima: a sessão mais adiante da cliente (a lançada agora ou uma já marcada depois dela).
+  function baseDaProxima(ultimo: { dia: string; hora: string }): { dia: string; hora: string } {
+    let base = ultimo;
+    let fim = juntarDataHora(ultimo.dia, ultimo.hora).getTime();
+    for (const a of atendimentos) {
+      if (a.paciente_id !== pacienteId || !pendente(a)) continue;
+      const t = new Date(a.inicio).getTime();
+      if (t > fim) { fim = t; base = { dia: diaISO(new Date(a.inicio)), hora: hora(a.inicio) }; }
+    }
+    return base;
+  }
+
   function marcarProxima() {
-    const base = feito?.ultimo ?? { dia, hora: horaS };
+    const base = baseDaProxima(feito?.ultimo ?? { dia, hora: horaS });
     setModoQuando('agendar');
     setNovoDia(proximaLivre(base));
     setNovaHora(base.hora);
@@ -310,7 +322,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
       {passo === 'como' && (
         <section className="coluna" style={{ gap: 12 }}>
           {trocar || !horaOk(horaS) || !valor ? (
-            <div className="tres" style={{ gap: 10 }}>
+            <div className="tres campos-sessao" style={{ gap: 10 }}>
               <label className="campo">
                 Dia
                 <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} />
@@ -468,7 +480,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           {feito.res === 'ok' && (
             <button type="button" className="grande-btn roxo press" onClick={marcarProxima} style={{ marginTop: 10 }}>
               <span>Marcar a próxima</span>
-              <small>{quandoTxt(proximaLivre(feito.ultimo), feito.ultimo.hora)}</small>
+              <small>{(() => { const b = baseDaProxima(feito.ultimo); return quandoTxt(proximaLivre(b), b.hora); })()}</small>
             </button>
           )}
           <button type="button" className="grande-btn press" onClick={() => voltar('hoje')}>

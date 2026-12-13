@@ -285,3 +285,9 @@ button.card { font: inherit; }
 .aba.on b { color: #820AD1; }
 .grupo-tit { margin-top: 10px; display: flex; gap: 6px; align-items: baseline; }
 .grupo-tit span { color: #999; font-weight: 600; }
+
+/* Celular estreito: Dia ocupa a linha toda; Horário e Valor dividem a de baixo. */
+@media (max-width: 420px) {
+  .campos-sessao { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .campos-sessao > :first-child { grid-column: 1 / -1; }
+}
