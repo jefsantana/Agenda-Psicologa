@@ -51,7 +51,7 @@ export function NovaCliente({
   // Trava de horário: ninguém marcado no mesmo horário, nem a mesma hora duas vezes na lista.
   const ocupadoPor = dias.map((d, i) => {
     const quem = quemEstaNoHorario(d.dia, d.hora);
-    if (quem) return `Nesse horário já tem ${quem}.`;
+    if (quem) return `Nesse horário já tem ${quem.nome} (${quem.hora}).`;
     if (d.hora && dias.some((x, j) => j < i && x.dia === d.dia && x.hora === d.hora)) return 'Esse horário já está na lista.';
     return null;
   });

@@ -140,7 +140,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const linhasQuando = [{ dia: novoDia, hora: novaHora, ignorar: marcada?.id ?? null }, ...outros.map((o) => ({ ...o, ignorar: null }))];
   const ocupadoPor = linhasQuando.map((l, i) => {
     const quem = quemEstaNoHorario(l.dia, l.hora, l.ignorar);
-    if (quem) return `Nesse horário já tem ${quem}.`;
+    if (quem) return quem.pacienteId === pacienteId ? `${nome} já tem sessão nesse horário.` : `Nesse horário já tem ${quem.nome} (${quem.hora}).`;
     if (l.hora && linhasQuando.some((x, j) => j < i && x.dia === l.dia && x.hora === l.hora)) return 'Esse horário já está na lista.';
     return null;
   });
@@ -200,10 +200,17 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     }
   }
 
+  // Próxima semana com o horário livre (pula semanas já ocupadas, até 8).
+  function proximaLivre(base: { dia: string; hora: string }): string {
+    let d = somarDias(deDiaISO(base.dia), 7);
+    for (let i = 0; i < 8 && quemEstaNoHorario(diaISO(d), base.hora); i++) d = somarDias(d, 7);
+    return diaISO(d);
+  }
+
   function marcarProxima() {
     const base = feito?.ultimo ?? { dia, hora: horaS };
     setModoQuando('agendar');
-    setNovoDia(diaISO(somarDias(deDiaISO(base.dia), 7)));
+    setNovoDia(proximaLivre(base));
     setNovaHora(base.hora);
     setOutros([]);
     setPasso('quando');
@@ -391,7 +398,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           {feito.res !== 'desm' && (
             <button type="button" className="grande-btn roxo press" onClick={marcarProxima} style={{ marginTop: 10 }}>
               <span>Marcar a próxima</span>
-              <small>{quandoTxt(diaISO(somarDias(deDiaISO(feito.ultimo.dia), 7)), feito.ultimo.hora)}</small>
+              <small>{quandoTxt(proximaLivre(feito.ultimo), feito.ultimo.hora)}</small>
             </button>
           )}
           <button type="button" className="grande-btn press" onClick={() => voltar('hoje')}>

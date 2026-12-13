@@ -22,7 +22,7 @@ interface Dados {
   totalAReceber: number;
   recarregar: () => Promise<void>;
   /** Nome de quem já está marcada nesse horário, ou null se está livre. */
-  quemEstaNoHorario: (dia: string, hora: string, ignorar?: string | null) => string | null;
+  quemEstaNoHorario: (dia: string, hora: string, ignorar?: string | null) => { nome: string; hora: string; pacienteId: string } | null;
   /** Garante que o período está carregado (para meses antigos). */
   cobrir: (de: Date) => void;
 }
@@ -214,7 +214,7 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
     quemEstaNoHorario: (dia, h, ignorar) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^\d{2}:\d{2}$/.test(h)) return null;
       const c = choqueDeHorario(atendimentos, { inicio: juntarDataHora(dia, h), ignorar });
-      return c ? `${mapa.get(c.paciente_id)?.nome ?? 'Outra pessoa'} (${hora(c.inicio)})` : null;
+      return c ? { nome: mapa.get(c.paciente_id)?.nome ?? 'Outra pessoa', hora: hora(c.inicio), pacienteId: c.paciente_id } : null;
     },
     cobrir
   };
