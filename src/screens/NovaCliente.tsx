@@ -26,6 +26,9 @@ export function NovaCliente({
   const [salvando, setSalvando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
   const [dias, setDias] = useState<{ dia: string; hora: string }[]>([]);
+  const [valorTxt, setValorTxt] = useState(editar?.valor_sessao != null ? String(editar.valor_sessao).replace('.', ',') : '');
+  const valorNum = valorTxt.trim() ? Number(valorTxt.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) : null;
+  const valorOk = valorNum === null || (Number.isFinite(valorNum) && valorNum >= 0);
   const agenda = comAgenda && !editar;
 
   // Cada dia novo fica uma semana depois do último, no mesmo horário.
@@ -76,6 +79,10 @@ export function NovaCliente({
       setErro('Escolha o horário de cada dia.');
       return;
     }
+    if (!valorOk) {
+      setErro('O valor por sessão não está certo. Use só números, ex.: 100');
+      return;
+    }
     if (temChoque) {
       setErro('Tem horário ocupado. Troque antes de salvar.');
       return;
@@ -91,7 +98,7 @@ export function NovaCliente({
       }
     }
     try {
-      const p = await repo.salvarPaciente({ id: editar?.id, nome: nome.trim(), convenio_id: convId });
+      const p = await repo.salvarPaciente({ id: editar?.id, nome: nome.trim(), convenio_id: convId, valor_sessao: valorOk ? valorNum : null });
       if (agenda && dias.length) {
         await lancar(repo, {
           atendimento: null,
@@ -174,10 +181,25 @@ export function NovaCliente({
               </button>
             ))}
           </div>
+          <label className="campo">
+            Valor por sessão (R$)
+            <input
+              inputMode="decimal"
+              value={valorTxt}
+              onChange={(e) => setValorTxt(e.target.value)}
+              placeholder={escolhido?.valor_sessao ? String(escolhido.valor_sessao) : 'Ex.: 100'}
+              autoComplete="off"
+            />
+          </label>
           <p className="detalhe">
-            {convId === null
-              ? `Ela mesma paga. Recebe a cada ${TAMANHO_PACOTE} sessões, e o app avisa.`
-              : `Plano de saúde paga. Cada sessão fica para receber${escolhido?.valor_sessao ? ` (${brl(escolhido.valor_sessao)})` : ''}.`}
+            {(() => {
+              const v = valorOk && valorNum !== null ? valorNum : convId ? escolhido?.valor_sessao ?? null : null;
+              if (convId === null)
+                return v
+                  ? `Ela mesma paga. Pacote de ${TAMANHO_PACOTE} sessões: ${TAMANHO_PACOTE} × ${brl(v)} = ${brl(v * TAMANHO_PACOTE)}. O app avisa quando fechar.`
+                  : `Ela mesma paga. Recebe a cada ${TAMANHO_PACOTE} sessões, e o app avisa.`;
+              return `Plano de saúde paga. Cada sessão fica para receber${v ? ` (${brl(v)})` : ''}.`;
+            })()}
           </p>
           <button
             type="button"

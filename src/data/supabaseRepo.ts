@@ -9,6 +9,13 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Junta o valor por sessão (tabela cliente_valores) na cliente. */
+function comValor(row: Record<string, unknown>): Paciente {
+  const { cliente_valores: cv, ...resto } = row;
+  const v = Array.isArray(cv) ? cv[0] : cv;
+  return { ...(resto as unknown as Paciente), valor_sessao: num((v as { valor_sessao?: unknown } | null)?.valor_sessao) };
+}
+
 function normalizar(row: Record<string, unknown>): Atendimento {
   const l = row.lancamentos as unknown;
   const lanc = (Array.isArray(l) ? l[0] : l) as Lancamento | null | undefined;
@@ -152,12 +159,13 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
     async listarPacientes() {
       const { data, error } = await sb
         .from('pacientes')
-        .select('id, nome, telefone, convenio_id, ativo, created_at')
+        .select('id, nome, telefone, convenio_id, ativo, created_at, cliente_valores(valor_sessao)')
         .order('nome');
       falhou(error);
-      return (data ?? []) as Paciente[];
+      return ((data ?? []) as Record<string, unknown>[]).map(comValor);
     },
     async salvarPaciente(p) {
+      let salvo: Paciente;
       if (p.id) {
         const { data, error } = await sb
           .from('pacientes')
@@ -166,15 +174,29 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
           .select('id, nome, telefone, convenio_id, ativo, created_at')
           .single();
         falhou(error);
-        return data as Paciente;
+        salvo = data as Paciente;
+      } else {
+        const { data, error } = await sb
+          .from('pacientes')
+          .insert({ nome: p.nome, convenio_id: p.convenio_id, status: 'ativo' })
+          .select('id, nome, telefone, convenio_id, ativo, created_at')
+          .single();
+        falhou(error);
+        salvo = data as Paciente;
       }
-      const { data, error } = await sb
-        .from('pacientes')
-        .insert({ nome: p.nome, convenio_id: p.convenio_id, status: 'ativo' })
-        .select('id, nome, telefone, convenio_id, ativo, created_at')
-        .single();
-      falhou(error);
-      return data as Paciente;
+      // Valor por sessão fica numa tabela à parte (cliente_valores).
+      if (p.valor_sessao !== undefined) {
+        if (p.valor_sessao === null) {
+          const { error } = await sb.from('cliente_valores').delete().eq('paciente_id', salvo.id);
+          falhou(error);
+        } else {
+          const { error } = await sb
+            .from('cliente_valores')
+            .upsert({ paciente_id: salvo.id, valor_sessao: p.valor_sessao, atualizado_em: new Date().toISOString() }, { onConflict: 'paciente_id' });
+          falhou(error);
+        }
+      }
+      return { ...salvo, valor_sessao: p.valor_sessao ?? null };
     },
     async excluirPaciente(id) {
       // As sessões levam junto as cobranças; prontuário vai junto com a cliente.

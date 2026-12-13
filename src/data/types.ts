@@ -15,6 +15,8 @@ export interface Paciente {
   convenio_id: string | null;
   ativo: boolean;
   created_at?: string;
+  /** Valor de cada sessão dessa cliente (pacote particular = 4 × valor). */
+  valor_sessao?: number | null;
 }
 
 export interface Convenio {
@@ -82,7 +84,7 @@ export interface Repo {
   aoMudarLogin(cb: () => void): () => void;
   perfil(): Promise<Perfil | null>;
   listarPacientes(): Promise<Paciente[]>;
-  salvarPaciente(p: { id?: string; nome: string; convenio_id: string | null }): Promise<Paciente>;
+  salvarPaciente(p: { id?: string; nome: string; convenio_id: string | null; valor_sessao?: number | null }): Promise<Paciente>;
   /** Apaga a cliente e todas as sessões e cobranças dela. Não dá para desfazer. */
   excluirPaciente(id: string): Promise<void>;
   listarConvenios(): Promise<Convenio[]>;

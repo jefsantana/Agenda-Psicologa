@@ -130,10 +130,11 @@ export function criarDemoRepo(): Repo {
         if (!x) throw new Error('Cliente não encontrada.');
         x.nome = p.nome;
         x.convenio_id = p.convenio_id;
+        if (p.valor_sessao !== undefined) x.valor_sessao = p.valor_sessao;
         gravar(b);
         return x;
       }
-      const novo: Paciente = { id: uid(), nome: p.nome, telefone: null, convenio_id: p.convenio_id, ativo: true };
+      const novo: Paciente = { id: uid(), nome: p.nome, telefone: null, convenio_id: p.convenio_id, ativo: true, valor_sessao: p.valor_sessao ?? null };
       b.pacientes.push(novo);
       gravar(b);
       return novo;

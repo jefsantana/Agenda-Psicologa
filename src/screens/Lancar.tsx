@@ -3,7 +3,7 @@ import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
 import { lancar, useDados, type Resultado } from '../store';
-import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDeSempre } from '../util';
+import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 /*
@@ -88,8 +88,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   // Valor: o da sessão, ou o de sempre da cliente (ou do convênio).
   useEffect(() => {
     if (!pacienteId) return;
-    const conv = convenio(paciente(pacienteId)?.convenio_id);
-    const v = at?.lancamento?.valor ?? at?.valor ?? conv?.valor_sessao ?? valorDeSempre(pacienteId, atendimentos);
+    const p = paciente(pacienteId);
+    const v = at?.lancamento?.valor ?? at?.valor ?? valorDaCliente(p, convenio(p?.convenio_id), atendimentos);
     setValor(v ? String(v) : '');
   }, [pacienteId, at?.id]); // eslint-disable-line
 

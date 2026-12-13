@@ -5,7 +5,7 @@ import { ir } from '../rotas';
 import { LigarAvisos } from '../avisos';
 import { desfazer, lancarRapido, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, dataLonga, diaISO, diaMes, etiqueta, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDeSempre } from '../util';
+import { brl, dataLonga, diaISO, diaMes, etiqueta, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
 
 export function Hoje({ nome }: { nome: string }) {
   const { atendimentos, paciente, convenio, cobrancas, pacoteDe, totalAReceber, repo, recarregar, carregando } = useDados();
@@ -20,7 +20,7 @@ export function Hoje({ nome }: { nome: string }) {
     .reduce((s, a) => s + (a.lancamento?.valor ?? 0), 0);
   // Pacotes que fecharam e ainda não foram recebidos: o aviso do topo.
   const fechados = cobrancas.filter((c) => c.tipo === 'pacote' && paraReceber(c)).sort((a, b) => b.data.localeCompare(a.data));
-  const valorDaSessao = (pid: string) => convenio(paciente(pid)?.convenio_id)?.valor_sessao ?? valorDeSempre(pid, atendimentos);
+  const valorDaSessao = (pid: string) => valorDaCliente(paciente(pid), convenio(paciente(pid)?.convenio_id), atendimentos);
 
   // A sessão em foco: a próxima ainda não lançada (ou a que acabou de ser lançada, para poder desfazer).
   const foco: Atendimento | undefined =
