@@ -223,7 +223,9 @@ export function valorDeSempre(pacienteId: string, todas: Atendimento[]): number 
 /** Valor de uma sessão da cliente: o do cadastro, senão o do convênio, senão o da última sessão. */
 export function valorDaCliente(p: Paciente | undefined, conv: { valor_sessao: number | null } | undefined, todas: Atendimento[]): number | null {
   if (!p) return null;
-  return p.valor_sessao ?? conv?.valor_sessao ?? valorDeSempre(p.id, todas);
+  // Convênio: vale o valor do convênio. Particular: o do cadastro (cada cliente pode ter o seu).
+  if (p.convenio_id) return conv?.valor_sessao ?? valorDeSempre(p.id, todas);
+  return p.valor_sessao ?? valorDeSempre(p.id, todas);
 }
 
 /** "Semanal · sextas · R$ 180", tirado das últimas sessões. */
@@ -243,7 +245,7 @@ export function ritmo(p: Paciente, todas: Atendimento[]): string {
     partes.push(med <= 9 ? 'Semanal' : med <= 17 ? 'Quinzenal' : 'Mensal');
   }
   partes.push(DIAS_PLURAL[dia]);
-  const v = p.valor_sessao ?? valorDeSempre(p.id, todas);
+  const v = (p.convenio_id ? null : p.valor_sessao) ?? valorDeSempre(p.id, todas);
   if (v) partes.push(brl(v));
   return partes.join(' · ');
 }

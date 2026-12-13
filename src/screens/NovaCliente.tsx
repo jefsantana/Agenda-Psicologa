@@ -79,7 +79,7 @@ export function NovaCliente({
       setErro('Escolha o horário de cada dia.');
       return;
     }
-    if (!valorOk) {
+    if (convId === null && !valorOk) {
       setErro('O valor por sessão não está certo. Use só números, ex.: 100');
       return;
     }
@@ -98,7 +98,7 @@ export function NovaCliente({
       }
     }
     try {
-      const p = await repo.salvarPaciente({ id: editar?.id, nome: nome.trim(), convenio_id: convId, valor_sessao: valorOk ? valorNum : null });
+      const p = await repo.salvarPaciente({ id: editar?.id, nome: nome.trim(), convenio_id: convId, valor_sessao: convId === null && valorOk ? valorNum : null });
       if (agenda && dias.length) {
         await lancar(repo, {
           atendimento: null,
@@ -181,24 +181,26 @@ export function NovaCliente({
               </button>
             ))}
           </div>
+          {convId === null && (
           <label className="campo">
             Valor por sessão (R$)
             <input
               inputMode="decimal"
               value={valorTxt}
               onChange={(e) => setValorTxt(e.target.value)}
-              placeholder={escolhido?.valor_sessao ? String(escolhido.valor_sessao) : 'Ex.: 100'}
+              placeholder="Ex.: 100"
               autoComplete="off"
             />
           </label>
+          )}
           <p className="detalhe">
             {(() => {
-              const v = valorOk && valorNum !== null ? valorNum : convId ? escolhido?.valor_sessao ?? null : null;
+              const v = convId ? escolhido?.valor_sessao ?? null : valorOk ? valorNum : null;
               if (convId === null)
                 return v
                   ? `Ela mesma paga. Pacote de ${TAMANHO_PACOTE} sessões: ${TAMANHO_PACOTE} × ${brl(v)} = ${brl(v * TAMANHO_PACOTE)}. O app avisa quando fechar.`
                   : `Ela mesma paga. Recebe a cada ${TAMANHO_PACOTE} sessões, e o app avisa.`;
-              return `Plano de saúde paga. Cada sessão fica para receber${v ? ` (${brl(v)})` : ''}.`;
+              return `Plano de saúde paga. Cada sessão vale ${v ? brl(v) : 'o valor do convênio'}, que você muda em Convênios.`;
             })()}
           </p>
           <button
