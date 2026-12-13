@@ -14,7 +14,7 @@ export function NovaCliente({
 }: {
   editar?: Paciente;
   fechar: () => void;
-  criada?: (p: Paciente) => void;
+  criada?: (p: Paciente, marcadas: { dia: string; hora: string }[]) => void;
   excluida?: () => void;
   /** Mostra os dias das sessões no mesmo cadastro (botão Nova em Clientes). */
   comAgenda?: boolean;
@@ -106,7 +106,7 @@ export function NovaCliente({
         });
       }
       await recarregar();
-      criada?.(p);
+      criada?.(p, agenda ? dias : []);
       fechar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
@@ -211,7 +211,9 @@ export function NovaCliente({
             ))}
             <div className="dois" style={{ gap: 8 }}>
               <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Adicionar dia</button>
-              <button type="button" className="chip press" onClick={() => maisDias(dias.length ? 3 : 4)}>{dias.length ? '+ 3 semanas seguidas' : '+ 4 semanas seguidas'}</button>
+              {dias.length < TAMANHO_PACOTE && (
+                <button type="button" className="chip press" onClick={() => maisDias(TAMANHO_PACOTE - dias.length)}>+ {TAMANHO_PACOTE} semanas seguidas</button>
+              )}
             </div>
           </div>
         )}

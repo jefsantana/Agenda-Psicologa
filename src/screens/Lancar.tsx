@@ -33,23 +33,27 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const hoje = new Date();
   const diaInicial = q.get('dia') ?? (at ? diaISO(new Date(at.inicio)) : diaISO(hoje));
   const r = q.get('r');
+  // A cliente tem sessão marcada (ainda sem lançar) nesse dia?
+  const temSessaoNoDia = (pid: string, d: string) =>
+    atendimentos.some((a) => a.paciente_id === pid && pendente(a) && mesmoDia(new Date(a.inicio), deDiaISO(d)));
 
   const passoInicial = (): Passo => {
     if (!q.get('at') && !q.get('p')) return 'quem';
     if (r === 'falta') return 'falta';
     if (r === 'reag') return 'quando';
     if (r === 'desm') return 'cancelar';
-    if (q.get('p') && !carregando && !atendimentos.some((a) => a.paciente_id === q.get('p'))) return 'quando';
+    if (q.get('p') && !carregando && !temSessaoNoDia(q.get('p')!, diaInicial)) return 'quando';
     return 'como';
   };
 
   const [passo, setPasso] = useState<Passo>(passoInicial);
-  const [historia, setHistoria] = useState<Passo[]>(() => (passoInicial() === 'quando' && q.get('p') ? ['como'] : []));
+  const [historia, setHistoria] = useState<Passo[]>([]);
   const [pacienteId, setPacienteId] = useState<string | null>(at?.paciente_id ?? q.get('p'));
   const [dia, setDia] = useState(diaInicial);
   const [horaS, setHora] = useState(at ? hora(at.inicio) : q.get('hora') ?? '');
   const [valor, setValor] = useState('');
   const [trocar, setTrocar] = useState(false);
+  const [corrigir, setCorrigir] = useState(false);
   const [modoQuando, setModoQuando] = useState<'agendar' | 'reag'>(r === 'reag' ? 'reag' : 'agendar');
   const [novoDia, setNovoDia] = useState(() =>
     passoInicial() === 'quando' && r !== 'reag' ? diaInicial : diaISO(somarDias(deDiaISO(diaInicial), 7))
@@ -103,6 +107,14 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     }
   }, [marcada?.id]); // eslint-disable-line
 
+  // Sessão aberta que já foi lançada: mostra o que foi e só muda com "Corrigir".
+  const jaLancada: string | null = !at || pendente(at)
+    ? null
+    : at.status === 'realizado' ? 'Atendido'
+    : at.status === 'falta' ? (at.valor != null ? 'Faltou, cobrada' : 'Faltou, sem cobrança')
+    : at.status === 'remarcar' ? 'Mudou o dia'
+    : at.status === 'cancelado' ? 'Cancelou'
+    : null;
   const escolhida = pacienteId ? paciente(pacienteId) : undefined;
   const nome = escolhida ? primeiroNome(escolhida.nome) : '';
   const conv = convenio(escolhida?.convenio_id);
@@ -122,7 +134,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
   function escolher(p: Paciente) {
     setPacienteId(p.id);
-    if (futuro) {
+    // Sem sessão marcada nesse dia (ou dia no futuro): vai direto para marcar.
+    if (futuro || !temSessaoNoDia(p.id, dia)) {
       setModoQuando('agendar');
       setNovoDia(dia);
       setNovaHora(q.get('hora') ?? '');
@@ -296,32 +309,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
       {passo === 'como' && (
         <section className="coluna" style={{ gap: 12 }}>
-          <button type="button" className="grande-btn verde press" disabled={salvando} onClick={() => salvar('ok')}>
-            <span>Atendido</span>
-            <i className="bola">✓</i>
-          </button>
-          <button type="button" className="grande-btn vermelho press" disabled={salvando} onClick={() => ir('falta')}>
-            <span>Faltou</span>
-            <i className="bola">!</i>
-          </button>
-          {marcada && (
-            <>
-              <button type="button" className="grande-btn press" onClick={() => { setModoQuando('reag'); setNovoDia(diaISO(somarDias(deDiaISO(dia), 7))); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
-                <span>Mudou o dia</span>
-                <i className="bola cinza">→</i>
-              </button>
-              <button type="button" className="grande-btn press" onClick={() => ir('cancelar')}>
-                <span>Cancelou</span>
-                <i className="bola cinza">✕</i>
-              </button>
-            </>
-          )}
-          <button type="button" className="grande-btn press txt-roxo" onClick={() => { setModoQuando('agendar'); setNovoDia(marcada ? diaISO(somarDias(deDiaISO(dia), 7)) : dia); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
-            <span>Agendar sessões</span>
-          </button>
-
           {trocar || !horaOk(horaS) || !valor ? (
-            <div className="tres" style={{ gap: 10, marginTop: 8 }}>
+            <div className="tres" style={{ gap: 10 }}>
               <label className="campo">
                 Dia
                 <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} />
@@ -336,10 +325,50 @@ export function Lancar({ q }: { q: URLSearchParams }) {
               </label>
             </div>
           ) : (
-            <p className="resumo-linha">
+            <p className="resumo-linha" style={{ marginTop: 0 }}>
               {mesmoDia(deDiaISO(dia), hoje) ? 'Hoje' : dataGrupo(deDiaISO(dia))} · {horaS} · {brl(valorNum ?? 0)}{' '}
               <button type="button" className="link-roxo" onClick={() => setTrocar(true)}>Trocar</button>
             </p>
+          )}
+
+          {jaLancada && !corrigir ? (
+            <>
+              <div className="aviso-pacote" role="status">
+                <span style={{ fontSize: 22 }}>✓</span>
+                <div>
+                  <strong>Já lançada: {jaLancada}</strong>
+                  <div className="detalhe">Se lançou errado, toque em Corrigir.</div>
+                </div>
+              </div>
+              <button type="button" className="grande-btn press txt-roxo" onClick={() => setCorrigir(true)}>
+                <span>Corrigir</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="grande-btn verde press" disabled={salvando} onClick={() => salvar('ok')}>
+                <span>Atendido</span>
+                <i className="bola">✓</i>
+              </button>
+              {marcada && (
+                <button type="button" className="grande-btn vermelho press" disabled={salvando} onClick={() => ir('falta')}>
+                  <span>Faltou</span>
+                  <i className="bola">!</i>
+                </button>
+              )}
+              {marcada && (pendente(marcada) || marcada.status === 'realizado' || marcada.status === 'falta') && (
+                <button type="button" className="grande-btn press" onClick={() => { setModoQuando('reag'); setNovoDia(diaISO(somarDias(deDiaISO(dia), 7))); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
+                  <span>Mudou o dia</span>
+                  <i className="bola cinza">→</i>
+                </button>
+              )}
+              {marcada && marcada.status !== 'cancelado' && (
+                <button type="button" className="grande-btn press" onClick={() => ir('cancelar')}>
+                  <span>Cancelou</span>
+                  <i className="bola cinza">✕</i>
+                </button>
+              )}
+            </>
           )}
         </section>
       )}
@@ -381,7 +410,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           <p className="resumo-linha" style={{ margin: 0 }}>{diaEmPalavras(novoDia)}{novaHora ? ` · ${novaHora}` : ''}</p>
           {ocupadoPor[0] ? <p className="detalhe txt-erro">{ocupadoPor[0]}</p> : jaTem(novoDia, marcada?.id) && <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>}
 
-          {outros.map((o, i) => (
+          {modoQuando === 'agendar' && outros.map((o, i) => (
             <div key={i} className="coluna" style={{ gap: 4 }}>
               <div className="outro-dia">
                 <label className="campo">
@@ -400,10 +429,14 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             </div>
           ))}
 
-          <div className="dois" style={{ gap: 8 }}>
-            <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Adicionar outro dia</button>
-            <button type="button" className="chip press" onClick={() => maisDias(3)}>+ 3 semanas seguidas</button>
-          </div>
+          {modoQuando === 'agendar' && (
+            <div className="dois" style={{ gap: 8 }}>
+              <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Adicionar dia</button>
+              {linhasQuando.length < TAMANHO_PACOTE && (
+                <button type="button" className="chip press" onClick={() => maisDias(TAMANHO_PACOTE - linhasQuando.length)}>+ {TAMANHO_PACOTE} semanas seguidas</button>
+              )}
+            </div>
+          )}
 
           {avisoMuitas && !temChoque && (
             <div className="aviso-pacote" role="status">
@@ -418,6 +451,12 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           <button type="button" className="grande-btn roxo press" disabled={salvando || temChoque} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
             <span>{temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : avisoMuitas ? 'Marcar mesmo assim' : outros.length ? `Marcar ${outros.length + 1} sessões` : 'Marcar'}</span>
           </button>
+
+          {modoQuando === 'agendar' && !marcada && !feito && pacienteId && deDiaISO(dia) <= inicioDoDia(hoje) && (
+            <button type="button" className="link-roxo" style={{ alignSelf: 'center', marginTop: 4 }} onClick={() => { setHora(novaHora || horaS); ir('como'); }}>
+              Atendeu {mesmoDia(deDiaISO(dia), hoje) ? 'hoje' : 'nesse dia'} sem estar marcada? Lançar como atendido
+            </button>
+          )}
         </section>
       )}
 
@@ -426,7 +465,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           <div className="feito-icone">✓</div>
           <p className="feito-txt">{feito.texto}</p>
           {pacoteTxt && <p className="feito-pacote">{pacoteTxt}</p>}
-          {feito.res !== 'desm' && (
+          {feito.res === 'ok' && (
             <button type="button" className="grande-btn roxo press" onClick={marcarProxima} style={{ marginTop: 10 }}>
               <span>Marcar a próxima</span>
               <small>{quandoTxt(proximaLivre(feito.ultimo), feito.ultimo.hora)}</small>
@@ -442,10 +481,22 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
       {criando && (
         <NovaCliente
+          comAgenda
           fechar={() => setCriando(false)}
-          criada={(p) => {
+          criada={(p, marcadas) => {
             setCriando(false);
-            escolher(p);
+            if (!marcadas.length) return escolher(p);
+            // Cadastrou e já marcou os dias: vai direto para "Salvo!".
+            setPacienteId(p.id);
+            const n = primeiroNome(p.nome);
+            const ultimo = marcadas[marcadas.length - 1];
+            setFeito({
+              res: 'agendar',
+              texto: marcadas.length > 1 ? `Cadastro de ${n} salvo, com ${marcadas.length} sessões marcadas.` : `Cadastro de ${n} salvo, com sessão marcada para ${quandoTxt(ultimo.dia, ultimo.hora)}.`,
+              ultimo
+            });
+            setHistoria([]);
+            setPasso('salvo');
           }}
         />
       )}
