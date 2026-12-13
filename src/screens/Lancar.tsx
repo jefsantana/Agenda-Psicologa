@@ -18,7 +18,7 @@ const horaOk = (h: string) => /^\d{2}:\d{2}$/.test(h);
 const quandoTxt = (d: string, h: string) => `${dataGrupo(deDiaISO(d))}${h ? ' · ' + h : ''}`;
 
 export function Lancar({ q }: { q: URLSearchParams }) {
-  const { atendimentos, pacientes, paciente, convenio, cobrancas, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
+  const { atendimentos, pacientes, paciente, convenio, cobrancas, repo, recarregar, carregando, quemEstaNoHorario, marcadasDe } = useDados();
   const at = q.get('at') ? atendimentos.find((a) => a.id === q.get('at')) ?? null : null;
   const hoje = new Date();
   const diaInicial = q.get('dia') ?? (at ? diaISO(new Date(at.inicio)) : diaISO(hoje));
@@ -145,6 +145,16 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     return null;
   });
   const temChoque = ocupadoPor.some(Boolean);
+
+  // Aviso (não trava): a cliente fica com mais de 4 sessões marcadas.
+  const jaMarcadas = pacienteId ? marcadasDe(pacienteId, modoQuando === 'reag' ? marcada?.id ?? null : null) : 0;
+  const ficaCom = jaMarcadas + linhasQuando.length;
+  const avisoMuitas =
+    ficaCom > TAMANHO_PACOTE && (modoQuando === 'agendar' || outros.length > 0)
+      ? jaMarcadas >= TAMANHO_PACOTE
+        ? `${nome} já tem ${jaMarcadas} sessões marcadas.`
+        : `Com estas, ${nome} fica com ${ficaCom} sessões marcadas.`
+      : null;
 
   async function salvar(res: Resultado, cobrar = true) {
     setErro(null);
@@ -384,8 +394,18 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             <button type="button" className="chip press" onClick={() => maisDias(3)}>+ 3 semanas seguidas</button>
           </div>
 
+          {avisoMuitas && !temChoque && (
+            <div className="aviso-pacote" role="status">
+              <span style={{ fontSize: 22 }}>⚠️</span>
+              <div>
+                <strong>{avisoMuitas}</strong>
+                <div className="detalhe">Se quiser, pode marcar mesmo assim.</div>
+              </div>
+            </div>
+          )}
+
           <button type="button" className="grande-btn roxo press" disabled={salvando || temChoque} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
-            <span>{temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : outros.length ? `Marcar ${outros.length + 1} sessões` : 'Marcar'}</span>
+            <span>{temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : avisoMuitas ? 'Marcar mesmo assim' : outros.length ? `Marcar ${outros.length + 1} sessões` : 'Marcar'}</span>
           </button>
         </section>
       )}

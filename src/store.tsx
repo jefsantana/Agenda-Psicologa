@@ -3,7 +3,7 @@ import type { Atendimento, Convenio, Paciente, Repo, Status } from './data/types
 
 /** De quanto em quanto tempo o app busca lançamentos feitos em outro aparelho. */
 const BUSCAR_A_CADA_MS = 30000;
-import { DURACAO_MIN, choqueDeHorario, diaISO, diaMes, hora, inicioDoDia, juntarDataHora, montarCobrancas, paraReceber, repetidoNaLista, somarDias, type Cobranca, type Horario, type NoPacote } from './util';
+import { DURACAO_MIN, choqueDeHorario, diaISO, diaMes, hora, inicioDoDia, juntarDataHora, montarCobrancas, paraReceber, pendente, repetidoNaLista, somarDias, type Cobranca, type Horario, type NoPacote } from './util';
 
 interface Dados {
   repo: Repo;
@@ -23,6 +23,8 @@ interface Dados {
   recarregar: () => Promise<void>;
   /** Nome de quem já está marcada nesse horário, ou null se está livre. */
   quemEstaNoHorario: (dia: string, hora: string, ignorar?: string | null) => { nome: string; hora: string; pacienteId: string } | null;
+  /** Quantas sessões a cliente ainda tem marcadas daqui para frente. */
+  marcadasDe: (pacienteId: string, ignorar?: string | null) => number;
   /** Garante que o período está carregado (para meses antigos). */
   cobrir: (de: Date) => void;
 }
@@ -215,6 +217,10 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^\d{2}:\d{2}$/.test(h)) return null;
       const c = choqueDeHorario(atendimentos, { inicio: juntarDataHora(dia, h), ignorar });
       return c ? { nome: mapa.get(c.paciente_id)?.nome ?? 'Outra pessoa', hora: hora(c.inicio), pacienteId: c.paciente_id } : null;
+    },
+    marcadasDe: (pid, ignorar) => {
+      const agora = Date.now();
+      return atendimentos.filter((a) => a.paciente_id === pid && a.id !== ignorar && pendente(a) && new Date(a.inicio).getTime() >= agora).length;
     },
     cobrir
   };

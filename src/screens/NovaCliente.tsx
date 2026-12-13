@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Paciente } from '../data/types';
 import { ir } from '../rotas';
 import { lancar, useDados } from '../store';
-import { brl, deDiaISO, diaISO, juntarDataHora, somarDias, TAMANHO_PACOTE } from '../util';
+import { brl, deDiaISO, diaISO, juntarDataHora, primeiroNome, somarDias, TAMANHO_PACOTE } from '../util';
 
 /** Folha para criar ou editar uma cliente. Na edição, também dá para excluir. */
 export function NovaCliente({
@@ -19,7 +19,7 @@ export function NovaCliente({
   /** Mostra os dias das sessões no mesmo cadastro (botão Nova em Clientes). */
   comAgenda?: boolean;
 }) {
-  const { repo, recarregar, convenios, convenio, atendimentos, quemEstaNoHorario } = useDados();
+  const { repo, recarregar, convenios, convenio, atendimentos, quemEstaNoHorario, marcadasDe } = useDados();
   const [nome, setNome] = useState(editar?.nome ?? '');
   const [convId, setConvId] = useState<string | null>(editar?.convenio_id ?? null);
   const [erro, setErro] = useState<string | null>(null);
@@ -56,6 +56,16 @@ export function NovaCliente({
     return null;
   });
   const temChoque = agenda && ocupadoPor.some(Boolean);
+
+  // Aviso (não trava): mais de 4 sessões marcadas.
+  const jaMarcadas = editar ? marcadasDe(editar.id) : 0;
+  const ficaCom = jaMarcadas + (agenda ? dias.length : 0);
+  const avisoMuitas =
+    agenda && dias.length > 0 && ficaCom > TAMANHO_PACOTE
+      ? jaMarcadas >= TAMANHO_PACOTE
+        ? `${primeiroNome(nome.trim()) || 'Ela'} já tem ${jaMarcadas} sessões marcadas.`
+        : `Com estas, ${primeiroNome(nome.trim()) || 'ela'} fica com ${ficaCom} sessões marcadas.`
+      : null;
 
   async function salvar() {
     if (!nome.trim()) {
@@ -206,6 +216,15 @@ export function NovaCliente({
           </div>
         )}
 
+        {avisoMuitas && !temChoque && (
+          <div className="aviso-pacote" role="status">
+            <span style={{ fontSize: 22 }}>⚠️</span>
+            <div>
+              <strong>{avisoMuitas}</strong>
+              <div className="detalhe">Se quiser, pode marcar mesmo assim.</div>
+            </div>
+          </div>
+        )}
         {erro && <p className="erro-msg">{erro}</p>}
         <button type="button" className="btn prim press" disabled={salvando || temChoque} onClick={salvar}>
           {temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : agenda && dias.length ? `Salvar e marcar ${dias.length} ${dias.length === 1 ? 'sessão' : 'sessões'}` : 'Salvar'}
