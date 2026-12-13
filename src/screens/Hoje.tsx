@@ -138,6 +138,7 @@ export function Hoje({ nome }: { nome: string }) {
               const t0 = new Date(a.inicio).getTime() - 15 * 60000;
               const eAgora = agora.getTime() >= t0 && agora.getTime() <= new Date(a.fim).getTime();
               const lancada = !pendente(a);
+              const aindaVai = !lancada && agora.getTime() < t0;
               return (
                 <div key={a.id} className="destaque">
                   <div className="linha">
@@ -152,13 +153,19 @@ export function Hoje({ nome }: { nome: string }) {
                   </div>
                   {!lancada ? (
                     <>
-                      <button type="button" className="btn prim press" disabled={ocupado} onClick={() => rapido(a)}>
-                        Atendido
-                      </button>
-                      <div className="tres">
-                        <button type="button" className="btn claro press txt-erro" onClick={() => ir(`lancar?at=${a.id}&r=falta`)}>
-                          Faltou
+                      {aindaVai ? (
+                        <p className="detalhe" style={{ margin: '4px 0 0' }}>Atendido e Faltou aparecem perto do horário.</p>
+                      ) : (
+                        <button type="button" className="btn prim press" disabled={ocupado} onClick={() => rapido(a)}>
+                          Atendido
                         </button>
+                      )}
+                      <div className={aindaVai ? 'dois' : 'tres'}>
+                        {!aindaVai && (
+                          <button type="button" className="btn claro press txt-erro" onClick={() => ir(`lancar?at=${a.id}&r=falta`)}>
+                            Faltou
+                          </button>
+                        )}
                         <button type="button" className="btn claro press txt-roxo" onClick={() => ir(`lancar?at=${a.id}&r=reag`)}>
                           Mudou o dia
                         </button>

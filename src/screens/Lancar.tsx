@@ -296,20 +296,23 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     else if (pronto) pacoteTxt = `${nome} fez as ${TAMANHO_PACOTE} sessões! Já pode receber ${brl(pronto.valor)}.`;
   }
 
+  // Sessão marcada que ainda não começou: só dá para mudar o dia ou cancelar.
+  const aindaVai = !!marcada && pendente(marcada) && new Date(marcada.inicio).getTime() - 15 * 60000 > Date.now();
+
   if (q.get('at') && !at && carregando) return <main className="tela"><div className="vazio">Carregando…</div></main>;
 
   const titulo: Record<Passo, string> = {
     quem: 'Com quem?',
     como: 'Como foi?',
     falta: 'Cobrar a falta?',
-    quando: modoQuando === 'reag' ? 'Para quando?' : 'Agendar',
+    quando: modoQuando === 'reag' ? 'Para quando?' : passadoSemSessao ? 'Lançar' : 'Agendar',
     cancelar: 'Cancelar a sessão?',
     salvo: 'Salvo!'
   };
   const sub: Partial<Record<Passo, string>> = {
     como: escolhida?.nome,
     falta: `${nome} faltou`,
-    quando: modoQuando === 'reag' ? `Nova data para ${nome}` : `Sessões de ${nome}. Pode marcar vários dias.`,
+    quando: modoQuando === 'reag' ? `Nova data para ${nome}` : passadoSemSessao ? `Sessão de ${nome} num dia que já passou.` : `Sessões de ${nome}. Pode marcar vários dias.`,
     cancelar: escolhida ? `${nome} · ${quandoTxt(dia, horaS)}` : ''
   };
 
@@ -384,11 +387,15 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             </>
           ) : (
             <>
+              {aindaVai ? (
+                <p className="detalhe" role="note">Essa sessão ainda não aconteceu. Atendido e Faltou aparecem perto do horário.</p>
+              ) : (
               <button type="button" className="grande-btn verde press" disabled={salvando} onClick={() => salvar('ok')}>
                 <span>Atendido</span>
                 <i className="bola">✓</i>
               </button>
-              {marcada && (
+              )}
+              {marcada && !aindaVai && (
                 <button type="button" className="grande-btn vermelho press" disabled={salvando} onClick={() => ir('falta')}>
                   <span>Faltou</span>
                   <i className="bola">!</i>

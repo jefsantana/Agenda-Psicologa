@@ -56,7 +56,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
   const recebidoMes = recebidas.reduce((s, c) => s + c.valor, 0);
 
   const titulo = (c: Cobranca) => {
-    if (c.tipo === 'convenio') return `Sessão de ${diaMes(c.data)} · ${convenio(c.convenio_id)?.nome ?? 'Convênio'}`;
+    if (c.tipo === 'convenio') return `${c.sessoes[0]?.status === 'falta' ? 'Falta' : 'Sessão'} de ${diaMes(c.data)} · ${convenio(c.convenio_id)?.nome ?? 'Convênio'}`;
     const ini = c.sessoes[0].inicio;
     return `${c.sessoes.length} sessões · ${diaMes(ini)} a ${diaMes(c.data)}`;
   };
