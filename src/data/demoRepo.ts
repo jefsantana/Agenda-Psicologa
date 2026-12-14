@@ -23,7 +23,10 @@ function semear(): Banco {
     { nome: 'Carla S.', dia: 5, hora: 14, valor: 180, passo: 14, telefone: '11999990003' },
     { nome: 'Diego R.', dia: 5, hora: 16.5, valor: 200, passo: 7, telefone: '11999990004' },
     { nome: 'Elisa P.', dia: 4, hora: 15, valor: 150, passo: 7, telefone: '11999990005' },
-    { nome: 'Fábio T.', dia: 2, hora: 10, valor: 180, passo: 14, telefone: null }
+    { nome: 'Fábio T.', dia: 2, hora: 10, valor: 180, passo: 14, telefone: null },
+    { nome: 'Gabriela N.', dia: 1, hora: 9, valor: 180, passo: 7, telefone: null },
+    { nome: 'Hugo C.', dia: 1, hora: 14, valor: 160, passo: 7, telefone: null },
+    { nome: 'Íris V.', dia: 3, hora: 11, valor: 170, passo: 7, telefone: null }
   ];
   const conv: Convenio = { id: uid(), nome: 'Convênio Exemplo', ativo: true, valor_sessao: 120, prazo_repasse_dias: 30 };
   const b: Banco = { pacientes: [], atendimentos: [], lancamentos: [], convenios: [conv], logado: false };
