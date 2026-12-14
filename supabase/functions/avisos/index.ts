@@ -14,6 +14,7 @@ type Linha = {
   inicio: string;
   status: string;
   pacientes: { nome: string } | null;
+  convenios: { nome: string } | null;
   lancamentos: { valor: number; pago_em: string | null; created_at: string }[] | { valor: number; pago_em: string | null; created_at: string } | null;
 };
 
@@ -21,7 +22,8 @@ const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const local = (iso: string | number) => new Date(new Date(iso).getTime() - OFFSET_MS);
-const horaSP = (iso: string) => { const d = local(iso); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+// Hora do jeito que se fala: 9h, 14h30.
+const horaFala = (iso: string) => { const d = local(iso); const m = d.getUTCMinutes(); return `${d.getUTCHours()}h${m ? pad(m) : ''}`; };
 const diaSP = (ms: number) => local(ms).toISOString().slice(0, 10);
 const primeiro = (n: string | undefined) => (n ?? 'Cliente').trim().split(/\s+/)[0];
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -45,7 +47,7 @@ async function jaFoi(chave: string) {
   return !!data;
 }
 
-async function enviar(chave: string, titulo: string, texto: string): Promise<number> {
+async function enviar(chave: string, titulo: string, texto: string, abrir = '#/hoje'): Promise<number> {
   if (await jaFoi(chave)) return 0;
   const { data: subs } = await sb.from('push_inscricoes').select('id, endpoint, p256dh, auth');
   if (!subs?.length) return 0;
@@ -54,7 +56,7 @@ async function enviar(chave: string, titulo: string, texto: string): Promise<num
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ titulo, texto, tag: chave }),
+        JSON.stringify({ titulo, texto, tag: chave, abrir }),
         { TTL: 3600, urgency: 'high' }
       );
       ok++;
@@ -81,7 +83,7 @@ Deno.serve(async (req) => {
     const fim = new Date(agora + 2 * 86400_000).toISOString();
     const { data, error } = await sb
       .from('atendimentos')
-      .select('id, paciente_id, convenio_id, inicio, status, pacientes(nome), lancamentos(valor, pago_em, created_at)')
+      .select('id, paciente_id, convenio_id, inicio, status, pacientes(nome), convenios(nome), lancamentos(valor, pago_em, created_at)')
       .gte('inicio', ini)
       .lt('inicio', fim)
       .order('inicio');
@@ -89,11 +91,21 @@ Deno.serve(async (req) => {
     const todas = (data ?? []) as unknown as Linha[];
     const feitos: string[] = [];
 
-    // 1. Sessão chegando: 1 hora antes.
+    // Quantas sessões cobradas a cliente particular já tem no pacote aberto.
+    const cobradas = todas.filter((a) => !a.convenio_id && lanc(a)).sort((x, y) => x.inicio.localeCompare(y.inicio));
+    const noPacote = new Map<string, number>();
+    for (const a of cobradas) noPacote.set(a.paciente_id, ((noPacote.get(a.paciente_id) ?? 0) + 1) % TAMANHO_PACOTE);
+
+    // 1. Sessão chegando: 1 hora antes. Tocar abre a sessão.
     for (const a of todas) {
       const falta = new Date(a.inicio).getTime() - agora;
       if (ATIVOS.includes(a.status) && falta > 0 && falta <= 60 * 60_000) {
-        if (await enviar(`chegando:${a.id}`, `Sessão com ${primeiro(a.pacientes?.nome)} às ${horaSP(a.inicio)}`, 'Daqui a pouco, em menos de 1 hora.')) feitos.push('chegando');
+        const min = Math.max(1, Math.round(falta / 60_000));
+        const quando = min >= 55 ? 'Começa em 1 hora' : `Começa em ${min} min`;
+        const tipo = a.convenio_id
+          ? (a.convenios?.nome ?? 'Convênio')
+          : `Particular, ${(noPacote.get(a.paciente_id) ?? 0) + 1}ª sessão do pacote`;
+        if (await enviar(`chegando:${a.id}`, `Sessão com ${primeiro(a.pacientes?.nome)} às ${horaFala(a.inicio)}`, `${quando} · ${tipo}`, `#/lancar?at=${a.id}`)) feitos.push('chegando');
       }
     }
 
@@ -101,12 +113,11 @@ Deno.serve(async (req) => {
     const doDia = todas.filter((a) => diaSP(new Date(a.inicio).getTime()) === hoje && ATIVOS.includes(a.status));
     if (horaLocal >= 7 && horaLocal < 12 && doDia.length) {
       const n = doDia.length;
-      const lista = doDia.map((a) => `${horaSP(a.inicio)} ${primeiro(a.pacientes?.nome)}`).join(' · ');
+      const lista = doDia.map((a) => `${horaFala(a.inicio)} ${primeiro(a.pacientes?.nome)}`).join(' · ');
       if (await enviar(`dia:${hoje}`, `Hoje: ${n} ${n === 1 ? 'sessão' : 'sessões'}`, lista)) feitos.push('dia');
     }
 
     // 3. Pacote fechado: quando a 4ª sessão é lançada.
-    const cobradas = todas.filter((a) => !a.convenio_id && lanc(a)).sort((x, y) => x.inicio.localeCompare(y.inicio));
     const aberto = new Map<string, Linha[]>();
     for (const a of cobradas) {
       const p = aberto.get(a.paciente_id) ?? [];
@@ -119,7 +130,7 @@ Deno.serve(async (req) => {
       const recente = Math.max(...ls.map((l) => new Date(l.created_at).getTime())) > agora - 86400_000;
       if (!pago && recente) {
         const total = ls.reduce((t, l) => t + Number(l.valor), 0);
-        if (await enviar(`pacote:${a.id}`, `${primeiro(a.pacientes?.nome)} fez as 4 sessões`, `Já pode receber ${brl(total)}.`)) feitos.push('pacote');
+        if (await enviar(`pacote:${a.id}`, `${primeiro(a.pacientes?.nome)} fez as 4 sessões`, `Pacote fechado. Já pode receber ${brl(total)}.`, '#/recebimentos')) feitos.push('pacote');
       }
     }
 
@@ -128,7 +139,7 @@ Deno.serve(async (req) => {
       const sobrou = doDia.filter((a) => new Date(a.inicio).getTime() < agora);
       if (sobrou.length) {
         const n = sobrou.length;
-        const lista = sobrou.map((a) => `${horaSP(a.inicio)} ${primeiro(a.pacientes?.nome)}`).join(' · ');
+        const lista = sobrou.map((a) => `${horaFala(a.inicio)} ${primeiro(a.pacientes?.nome)}`).join(' · ');
         if (await enviar(`semlancar:${hoje}`, `Falta lançar ${n} ${n === 1 ? 'sessão' : 'sessões'} de hoje`, lista)) feitos.push('semlancar');
       }
     }
