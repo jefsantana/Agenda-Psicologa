@@ -3,7 +3,7 @@ import type { Atendimento, Convenio, Lancamento, Paciente, Repo } from './types'
 // Modo demonstração: dados FICTÍCIOS guardados só neste aparelho.
 // Serve para ver o app sem banco. Nenhum dado real fica aqui.
 
-const CHAVE = 'atendimentos-demo-v2';
+const CHAVE = 'atendimentos-demo-v3';
 
 interface Banco {
   pacientes: Paciente[];
