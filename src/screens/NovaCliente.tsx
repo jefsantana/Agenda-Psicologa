@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Paciente } from '../data/types';
 import { ir } from '../rotas';
 import { lancar, useDados } from '../store';
-import { brl, deDiaISO, diaISO, juntarDataHora, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE } from '../util';
+import { brl, lerValor, valorCampo, deDiaISO, diaISO, juntarDataHora, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE } from '../util';
 
 /** Folha para criar ou editar uma cliente. Na edição, também dá para excluir. */
 export function NovaCliente({
@@ -26,8 +26,8 @@ export function NovaCliente({
   const [salvando, setSalvando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
   const [dias, setDias] = useState<{ dia: string; hora: string }[]>([]);
-  const [valorTxt, setValorTxt] = useState(editar?.valor_sessao != null ? String(editar.valor_sessao).replace('.', ',') : '');
-  const valorNum = valorTxt.trim() ? Number(valorTxt.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) : null;
+  const [valorTxt, setValorTxt] = useState(valorCampo(editar?.valor_sessao));
+  const valorNum = lerValor(valorTxt);
   const valorOk = valorNum === null || (Number.isFinite(valorNum) && valorNum >= 0);
   const agenda = comAgenda && !editar;
 

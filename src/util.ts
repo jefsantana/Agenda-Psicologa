@@ -86,6 +86,40 @@ export const dataLonga = (d: Date) => `${DIAS[d.getDay()]}, ${d.getDate()} de ${
 export const dataGrupo = (d: Date) => `${DIAS[d.getDay()]}, ${d.getDate()} ${MESES_CURTOS[d.getMonth()]}`;
 export const mesmoDia = (a: Date, b: Date) => diaISO(a) === diaISO(b);
 
+/**
+ * Lê um valor digitado: aceita vírgula ou ponto como centavos ("45,45", "45.45"),
+ * ponto ou vírgula de milhar ("1.500", "1.500,50", "1,500.50") e "R$".
+ * Vazio → null; texto que não é número → NaN.
+ */
+export function lerValor(txt: string): number | null {
+  let t = txt.replace(/R\$/gi, '').replace(/\s/g, '');
+  if (!t) return null;
+  if (!/^-?[\d.,]+$/.test(t)) return NaN;
+  const ultVirgula = t.lastIndexOf(',');
+  const ultPonto = t.lastIndexOf('.');
+  if (ultVirgula >= 0 && ultPonto >= 0) {
+    // os dois aparecem: o último é o dos centavos
+    const dec = ultVirgula > ultPonto ? ',' : '.';
+    const mil = dec === ',' ? '.' : ',';
+    t = t.split(mil).join('').replace(dec, '.');
+  } else if (ultVirgula >= 0 || ultPonto >= 0) {
+    const sep = ultVirgula >= 0 ? ',' : '.';
+    const partes = t.split(sep);
+    const fim = partes[partes.length - 1];
+    // "1.500" ou "1.500.000" é milhar; "45,45", "45.5", "45," são centavos
+    const ehMilhar = partes.length > 2 || (sep === '.' && fim.length === 3);
+    t = ehMilhar ? partes.join('') : partes.slice(0, -1).join('') + '.' + fim;
+  }
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+/** Valor para pôr num campo de texto: 45.45 → "45,45", 180 → "180". */
+export function valorCampo(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return '';
+  return v % 1 ? v.toFixed(2).replace('.', ',') : String(v);
+}
+
 export function brl(v: number): string {
   return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
 }

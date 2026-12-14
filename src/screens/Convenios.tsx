@@ -3,19 +3,19 @@ import { Voltar } from '../comum';
 import type { Convenio } from '../data/types';
 import { IcMais } from '../icones';
 import { useDados } from '../store';
-import { brl } from '../util';
+import { brl, lerValor, valorCampo } from '../util';
 
 function numero(txt: string): number | null {
   const t = txt.trim();
   if (!t) return null;
-  const n = Number(t.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : NaN;
+  const n = lerValor(t);
+  return n !== null && Number.isFinite(n) && n >= 0 ? n : NaN;
 }
 
 function Folha({ editar, fechar }: { editar?: Convenio; fechar: () => void }) {
   const { repo, recarregar, pacientes } = useDados();
   const [nome, setNome] = useState(editar?.nome ?? '');
-  const [valor, setValor] = useState(editar?.valor_sessao != null ? String(editar.valor_sessao) : '');
+  const [valor, setValor] = useState(valorCampo(editar?.valor_sessao));
   const [prazo, setPrazo] = useState(editar?.prazo_repasse_dias != null ? String(editar.prazo_repasse_dias) : '30');
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);

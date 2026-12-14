@@ -3,7 +3,7 @@ import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
 import { lancar, useDados, type Resultado } from '../store';
-import { brl, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { brl, lerValor, valorCampo, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 /*
@@ -92,7 +92,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     if (!pacienteId) return;
     const p = paciente(pacienteId);
     const v = at?.lancamento?.valor ?? at?.valor ?? valorDaCliente(p, convenio(p?.convenio_id), atendimentos);
-    setValor(v ? String(v) : '');
+    setValor(v ? valorCampo(v) : '');
   }, [pacienteId, at?.id]); // eslint-disable-line
 
   // Sessão marcada dessa cliente nesse dia (para não lançar duas vezes).
@@ -121,7 +121,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const nome = escolhida ? primeiroNome(escolhida.nome) : '';
   const conv = convenio(escolhida?.convenio_id);
   const futuro = deDiaISO(dia) > inicioDoDia(hoje);
-  const valorNum = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : null;
+  const valorNum = lerValor(valor);
 
   // Com quem? Quem tem sessão no dia aparece primeiro, com o horário.
   const doDia = atendimentos
@@ -369,7 +369,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             </div>
           ) : (
             <p className="resumo-linha" style={{ marginTop: 0 }}>
-              {mesmoDia(deDiaISO(dia), hoje) ? 'Hoje' : dataGrupo(deDiaISO(dia))} · {horaS} · {brl(valorNum ?? 0)}{' '}
+              {mesmoDia(deDiaISO(dia), hoje) ? 'Hoje' : dataGrupo(deDiaISO(dia))} · {horaS} · {brl(valorNum !== null && Number.isFinite(valorNum) ? valorNum : 0)}{' '}
               <button type="button" className="link-roxo" onClick={() => setTrocar(true)}>Trocar</button>
             </p>
           )}
