@@ -1,29 +1,51 @@
-# Atendimentos · Raquel Fróis
+<div align="center">
 
-App simples para a Raquel marcar e lançar as sessões do consultório: quem veio,
-quem faltou, quem mudou o dia ou cancelou, e o que já foi recebido. Instala no
-celular (Android e iPhone) como um app, direto do navegador (é um PWA).
+<img src="public/icon-512.png" alt="Logo do app Atendimentos" width="112">
 
-- **App:** https://jefsantana.github.io/Agenda-Psicologa/
-- **Demonstração sem conta e sem banco:** https://jefsantana.github.io/Agenda-Psicologa/demo/
-  (dados fictícios, guardados só no navegador de quem abre)
+# Atendimentos
 
-Feito com React 18 + Vite 6 + TypeScript + Supabase. Nenhum dado de paciente
-fica no código: tudo fica no banco, protegido por RLS.
+**A agenda do consultório da Raquel Fróis, no celular.**
+
+Marca as sessões, lança quem veio e quem faltou, avisa quando o pacote fecha
+e mostra o que falta receber. Simples de usar e instala como app no Android e no iPhone.
+
+[**Abrir o app**](https://jefsantana.github.io/Agenda-Psicologa/) ·
+[**Ver a demonstração**](https://jefsantana.github.io/Agenda-Psicologa/demo/) (sem conta, dados fictícios)
+
+![React 18](https://img.shields.io/badge/React-18-820AD1?logo=react&logoColor=white)
+![Vite 6](https://img.shields.io/badge/Vite-6-820AD1?logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-820AD1?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-820AD1?logo=supabase&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-instalável-820AD1?logo=pwa&logoColor=white)
+
+</div>
 
 ---
 
 ## Telas
 
-| Tela | O que faz |
-| --- | --- |
-| **Hoje** | Sessões do dia, a próxima em destaque, aviso de pacote fechado e o botão para ligar os avisos no celular |
-| **Agenda** | Grade da semana (seg a sex, horários à esquerda), como a folha de papel. Tocar num horário vazio marca uma sessão |
-| **Lançar** | Passo a passo: Com quem? → Como foi? → Cobrar a falta? → Salvo! Marca vários dias de uma vez (+ Adicionar dia, + 4 semanas seguidas) |
-| **Clientes** | Lista, cadastro (Nova) já com os dias marcados, ficha com sessões, pacote e valor por sessão |
-| **Receber** | O que já dá para receber (pacotes fechados e sessões de convênio) e o botão Recebi |
-| **Mês** | Resumo do mês separado em Particular e cada convênio, com o total e a comparação com o mês anterior |
-| **Convênios** | Nome e valor por sessão de cada convênio |
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/telas/hoje.png" alt="Tela Hoje" width="230"><br><b>Hoje</b><br>O dia, a próxima sessão e os pacotes que já dá para receber</td>
+    <td align="center" width="33%"><img src="docs/telas/agenda.png" alt="Tela Agenda" width="230"><br><b>Agenda</b><br>A semana em grade, como a folha de papel. Tocar no vazio marca</td>
+    <td align="center" width="33%"><img src="docs/telas/lancar.png" alt="Tela Lançar" width="230"><br><b>Lançar</b><br>Como foi? Atendido, Faltou, Mudou o dia ou Cancelou</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/telas/clientes.png" alt="Tela Clientes" width="230"><br><b>Clientes</b><br>Particular e convênio separados, com o que falta receber</td>
+    <td align="center"><img src="docs/telas/ficha.png" alt="Ficha da cliente" width="230"><br><b>Ficha da cliente</b><br>Pacote, próximas sessões e histórico</td>
+    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>Pacotes fechados com o botão Recebi e os que ainda estão em andamento</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/telas/mes.png" alt="Tela Mês" width="230"><br><b>Mês</b><br>Particular e cada convênio separados, com o total do mês</td>
+    <td align="center"><img src="docs/telas/entrada.png" alt="Tela de entrada" width="230"><br><b>Entrada</b><br>E-mail e senha, ou a demonstração sem conta</td>
+    <td align="center" valign="middle"><b>Convênios</b><br>Nome e valor por sessão de cada convênio. Abre pelo botão Convênios, no fim da tela Mês</td>
+  </tr>
+</table>
+
+<sub>Imagens da demonstração, com clientes fictícios.</sub>
+
+Feito com React 18, Vite 6, TypeScript e Supabase. Nenhum dado de paciente fica
+no código: tudo fica no banco, protegido por RLS.
 
 ## Regras do consultório
 
@@ -137,15 +159,16 @@ O `vercel.json` já define o build (`npm run build`, pasta `dist`).
 
 ## App antigo
 
-O app antigo saiu do `main` em 12/12/2026 (commit `f501ed3`). Em 14/12/2026, a
-pedido do Jef, saíram também o robô de WhatsApp (`baileys-agenda/`), os
-documentos antigos (`docs/gates/`, `PRODUCT.md`, `REVIEW.md`). Tudo continua no
-histórico do Git.
+O app antigo saiu do `main` em 12/12/2026 (commit `f501ed3`). Em 14/12/2026
+saíram também o robô de WhatsApp (`baileys-agenda/`) e os documentos antigos
+(`docs/gates/`, `PRODUCT.md`, `REVIEW.md`). Tudo continua no histórico do Git.
 
 Os 7 ramos antigos de setembro de 2026 ainda existem no GitHub, porque não deu
 para apagá-los pela automação. Para apagar: no GitHub, abra o repositório →
 **Branches** → lixeira ao lado de cada um. São todos, menos `main` e `app-novo`:
 `audit/responsividade-mobile`, `feature/feriado-destaque-dashboard`,
 `feature/feriados-brasilapi`, `feature/feriados-calendario`,
-`feature/pwa-instalavel`, `fix/responsividade-mobile-v2` e `redesign-v6-tema`. As tabelas antigas do banco
-(prontuários, evoluções, anexos, tarefas, mensagens do robô) ficaram como estavam.
+`feature/pwa-instalavel`, `fix/responsividade-mobile-v2` e `redesign-v6-tema`.
+
+As tabelas antigas do banco (prontuários, evoluções, anexos, tarefas, mensagens
+do robô) ficaram como estavam.
