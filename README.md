@@ -140,5 +140,12 @@ O `vercel.json` já define o build (`npm run build`, pasta `dist`).
 O app antigo saiu do `main` em 12/12/2026 (commit `f501ed3`). Em 14/12/2026, a
 pedido do Jef, saíram também o robô de WhatsApp (`baileys-agenda/`), os
 documentos antigos (`docs/gates/`, `PRODUCT.md`, `REVIEW.md`). Tudo continua no
-histórico do Git. Os 7 ramos antigos de setembro de 2026 ainda existem no GitHub. As tabelas antigas do banco
+histórico do Git.
+
+Os 7 ramos antigos de setembro de 2026 ainda existem no GitHub, porque não deu
+para apagá-los pela automação. Para apagar: no GitHub, abra o repositório →
+**Branches** → lixeira ao lado de cada um. São todos, menos `main` e `app-novo`:
+`audit/responsividade-mobile`, `feature/feriado-destaque-dashboard`,
+`feature/feriados-brasilapi`, `feature/feriados-calendario`,
+`feature/pwa-instalavel`, `fix/responsividade-mobile-v2` e `redesign-v6-tema`. As tabelas antigas do banco
 (prontuários, evoluções, anexos, tarefas, mensagens do robô) ficaram como estavam.
