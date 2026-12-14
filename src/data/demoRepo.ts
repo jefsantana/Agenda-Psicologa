@@ -3,7 +3,7 @@ import type { Atendimento, Convenio, Lancamento, Paciente, Repo } from './types'
 // Modo demonstração: dados FICTÍCIOS guardados só neste aparelho.
 // Serve para ver o app sem banco. Nenhum dado real fica aqui.
 
-const CHAVE = 'atendimentos-demo-v3';
+const CHAVE = 'atendimentos-demo-v4';
 
 interface Banco {
   pacientes: Paciente[];
@@ -39,6 +39,7 @@ function semear(): Banco {
     const d = new Date(hoje);
     d.setDate(d.getDate() - 56);
     while (d.getDay() !== f.dia) d.setDate(d.getDate() + 1);
+    const doPaciente: Lancamento[] = [];
     for (let k = 0; d.getTime() < hoje.getTime() + 28 * 864e5; k++, d.setDate(d.getDate() + f.passo)) {
       const ini = new Date(d);
       ini.setHours(Math.floor(f.hora), (f.hora % 1) * 60, 0, 0);
@@ -62,14 +63,26 @@ function semear(): Banco {
       b.atendimentos.push(a);
       if (cobra) {
         const recente = hoje.getTime() - ini.getTime() < 10 * 864e5;
-        b.lancamentos.push({
+        const l: Lancamento = {
           id: uid(),
           atendimento_id: a.id,
           valor: f.valor,
           vencimento: ini.toISOString().slice(0, 10),
           pago_em: recente ? null : ini.toISOString(),
           forma: i % 3 === 1 ? 'dinheiro' : 'pix'
-        });
+        };
+        b.lancamentos.push(l);
+        doPaciente.push(l);
+      }
+    }
+    // Particular paga o pacote inteiro: pacote de 4 fechado há mais de 10 dias está pago,
+    // o resto ainda não.
+    if (!p.convenio_id) {
+      for (let k = 0; k < doPaciente.length; k += 4) {
+        const pacote = doPaciente.slice(k, k + 4);
+        const ultimo = pacote[pacote.length - 1];
+        const pago = pacote.length === 4 && hoje.getTime() - new Date(ultimo.vencimento + 'T12:00:00').getTime() > 10 * 864e5;
+        pacote.forEach((l) => (l.pago_em = pago ? new Date(ultimo.vencimento + 'T12:00:00').toISOString() : null));
       }
     }
   });
