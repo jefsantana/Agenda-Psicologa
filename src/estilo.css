@@ -15,8 +15,11 @@
   --verde-bg: #E1F0E6;
   --vermelho: #8C2F1E;
   --vermelho-bg: #FBE3DD;
-  /* distância da barra de baixo até o fim da tela: no iPhone fica logo acima do indicador de início */
-  --menu-baixo: max(10px, calc(env(safe-area-inset-bottom) - 20px));
+  /* distância da barra de baixo até o fim da tela.
+     Sem área reservada (Android com botões, computador): 10px.
+     Android com gestos (área de ~16 a 24px): a barra fica logo acima da linha de gestos.
+     iPhone (área de 34px): 14px, logo acima do indicador de início, sem faixa vazia. */
+  --menu-baixo: max(10px, min(env(safe-area-inset-bottom, 0px), calc(48px - env(safe-area-inset-bottom, 0px))));
   --card-sombra: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(0,0,0,.06), 0 6px 14px rgba(0,0,0,.08), 0 14px 28px -12px rgba(130,10,209,.18);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
