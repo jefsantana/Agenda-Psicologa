@@ -41,7 +41,7 @@ fica no código: tudo fica no banco, protegido por RLS.
 
 Situação no app → no banco: Atendido = `realizado`, Faltou = `falta` (com ou sem
 cobrança), Mudou o dia = `remarcar` (e uma sessão nova `agendado` no dia novo),
-Cancelou = `cancelado`, Marcada = `agendado`.
+Cancelou = `cancelado`, sessão marcada e ainda não lançada = `agendado`.
 
 ## Avisos no celular
 
