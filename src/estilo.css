@@ -46,6 +46,8 @@ h1, h2, p { margin: 0; }
   padding: calc(env(safe-area-inset-top) + 28px) 16px 20px;
   display: flex; flex-direction: column; gap: 12px;
 }
+/* Nada dentro da tela encolhe para caber: a tela rola. (A grade da Agenda, com overflow hidden, encolhia e cortava as últimas horas.) */
+.tela > * { flex-shrink: 0; }
 .titulo { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
 .titulo-m { font-size: 24px; font-weight: 600; }
 .sub { font-size: 14px; color: var(--cinza); }
