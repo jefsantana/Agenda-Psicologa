@@ -201,7 +201,10 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     setErro(null);
     if (!pacienteId) return setErro('Escolha a pessoa.');
     const precisaValor = res === 'ok' || (res === 'falta' && cobrar);
-    if (res !== 'agendar' && !horaOk(horaS)) {
+    // Sessão marcada: Atendido e Faltou usam o dia e o horário que estão à vista no cartão.
+    const diaUso = podeMudar ? movDia : dia;
+    const horaUso = podeMudar ? movHora : horaS;
+    if (res !== 'agendar' && !horaOk(horaUso)) {
       setTrocar(true);
       if (passo !== 'como') setPasso('como');
       return setErro('Falta o horário da sessão.');
@@ -220,8 +223,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
         atendimento: agendar ? null : marcada,
         pacienteId,
         convenioId: escolhida?.convenio_id ?? null,
-        dia: agendar ? novoDia : dia,
-        hora: agendar ? novaHora : horaS,
+        dia: agendar ? novoDia : diaUso,
+        hora: agendar ? novaHora : horaUso,
         valor: precisaValor ? valorNum : null,
         resultado: res,
         cobrarFalta: cobrar,
@@ -231,7 +234,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
       });
       await recarregar();
       const todos = res === 'agendar' || res === 'reag' ? [{ dia: novoDia, hora: novaHora }, ...outros] : [];
-      const ultimo = todos.length ? todos[todos.length - 1] : { dia, hora: horaS };
+      const ultimo = todos.length ? todos[todos.length - 1] : { dia: diaUso, hora: horaUso };
       const textos: Record<Resultado, string> = {
         ok: `Sessão de ${nome} atendida.`,
         falta: cobrar ? `Falta de ${nome}, cobrada.` : `Falta de ${nome}, sem cobrança.`,
