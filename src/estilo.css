@@ -304,3 +304,7 @@ button.card { font: inherit; }
 
 /* Hoje: sessão que já passou e não foi lançada. */
 .card.sem-lancar { border-color: var(--vermelho); border-left-width: 4px; }
+
+/* Lançar: dia e horário da sessão marcada, para trocar ali mesmo. */
+.mudar-card { background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--card-sombra); }
+.mudar-card > strong { font-size: 16px; }

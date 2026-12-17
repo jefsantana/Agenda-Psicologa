@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
-import { lancar, useDados, type Resultado } from '../store';
+import { lancar, mudarHorario, useDados, type Resultado } from '../store';
 import { brl, lerValor, valorCampo, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
@@ -40,7 +40,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const passoInicial = (): Passo => {
     if (!q.get('at') && !q.get('p')) return 'quem';
     if (r === 'falta') return 'falta';
-    if (r === 'reag') return 'quando';
+    if (r === 'reag') return q.get('at') ? 'como' : 'quando';
     if (r === 'desm') return 'cancelar';
     if (q.get('p') && !carregando && !temSessaoNoDia(q.get('p')!, diaInicial)) return 'quando';
     return 'como';
@@ -60,6 +60,9 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   );
   const [novaHora, setNovaHora] = useState(at ? hora(at.inicio) : '');
   const [outros, setOutros] = useState<Dia[]>([]);
+  // Dia e horário da sessão marcada, para trocar ali mesmo.
+  const [movDia, setMovDia] = useState(at ? diaISO(new Date(at.inicio)) : diaInicial);
+  const [movHora, setMovHora] = useState(at ? hora(at.inicio) : '');
   const [feito, setFeito] = useState<{ res: Resultado; texto: string; ultimo: Dia } | null>(null);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -85,6 +88,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     setHora(hora(at.inicio));
     setNovaHora(hora(at.inicio));
     setNovoDia(diaLivre(diaISO(new Date(at.inicio)), hora(at.inicio), at.id));
+    setMovDia(diaISO(new Date(at.inicio)));
+    setMovHora(hora(at.inicio));
   }, [at?.id]); // eslint-disable-line
 
   // Valor: o da sessão, ou o de sempre da cliente (ou do convênio).
@@ -106,6 +111,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     if (marcada && !at) {
       setHora(hora(marcada.inicio));
       setNovaHora(hora(marcada.inicio));
+      setMovDia(diaISO(new Date(marcada.inicio)));
+      setMovHora(hora(marcada.inicio));
     }
   }, [marcada?.id]); // eslint-disable-line
 
@@ -301,11 +308,37 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   // Sessão marcada que ainda não começou: só dá para mudar o dia ou cancelar.
   const aindaVai = !!marcada && pendente(marcada) && new Date(marcada.inicio).getTime() - 15 * 60000 > Date.now();
 
+  // Sessão marcada e ainda não lançada: dia e horário ficam à vista para trocar.
+  const podeMudar = !!marcada && pendente(marcada) && !jaLancada;
+  const mudou = podeMudar && (movDia !== diaISO(new Date(marcada!.inicio)) || movHora !== hora(marcada!.inicio));
+  const choqueMov = podeMudar && mudou && horaOk(movHora) ? quemEstaNoHorario(movDia, movHora, marcada!.id) : null;
+  const avisoMov = choqueMov
+    ? choqueMov.pacienteId === pacienteId ? `${nome} já tem sessão nesse horário.` : `${choqueMov.nome} já está das ${choqueMov.hora} às ${choqueMov.ate}. Escolha outro horário.`
+    : null;
+
+  async function salvarMudanca() {
+    if (!marcada) return;
+    setErro(null);
+    if (!horaOk(movHora)) return setErro('Escolha o horário.');
+    setSalvando(true);
+    try {
+      await mudarHorario(repo, marcada, movDia, movHora);
+      await recarregar();
+      setFeito({ res: 'reag', texto: `Sessão de ${nome} mudou para ${quandoTxt(movDia, movHora)}.`, ultimo: { dia: movDia, hora: movHora } });
+      setHistoria([]);
+      setPasso('salvo');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   if (q.get('at') && !at && carregando) return <main className="tela"><div className="vazio">Carregando…</div></main>;
 
   const titulo: Record<Passo, string> = {
     quem: 'Com quem?',
-    como: aindaVai ? 'O que mudou?' : 'Como foi?',
+    como: aindaVai ? 'Sessão marcada' : 'Como foi?',
     falta: 'Cobrar a falta?',
     quando: modoQuando === 'reag' ? 'Para quando?' : passadoSemSessao ? 'Lançar' : 'Agendar',
     cancelar: 'Cancelar a sessão?',
@@ -352,7 +385,46 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
       {passo === 'como' && (
         <section className="coluna" style={{ gap: 12 }}>
-          {trocar || !horaOk(horaS) || !valor ? (
+          {podeMudar && (
+            <div className="mudar-card">
+              <strong>Dia e horário</strong>
+              <div className="dois" style={{ gap: 10 }}>
+                <label className="campo">
+                  Dia
+                  <input type="date" value={movDia} onChange={(e) => e.target.value && setMovDia(e.target.value)} />
+                </label>
+                <label className="campo">
+                  Horário
+                  <input type="time" value={movHora} onChange={(e) => setMovHora(e.target.value)} />
+                </label>
+              </div>
+              <p className="detalhe" style={{ margin: 0 }}>{diaEmPalavras(movDia)}{movHora ? ` · ${movHora}` : ''}</p>
+              {avisoMov && <p className="detalhe txt-erro" style={{ margin: 0 }}>{avisoMov}</p>}
+              {mudou ? (
+                <button type="button" className="grande-btn roxo press" disabled={salvando || !!avisoMov || !horaOk(movHora)} onClick={salvarMudanca}>
+                  <span>Salvar novo dia e horário</span>
+                </button>
+              ) : (
+                <p className="detalhe" style={{ margin: 0 }}>Para mudar, troque o dia ou o horário acima.</p>
+              )}
+            </div>
+          )}
+
+          {podeMudar ? (
+            !aindaVai && (
+              trocar || !valor ? (
+                <label className="campo">
+                  Valor (R$)
+                  <input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="180" />
+                </label>
+              ) : (
+                <p className="resumo-linha" style={{ marginTop: 0 }}>
+                  Valor: {brl(valorNum !== null && Number.isFinite(valorNum) ? valorNum : 0)}{' '}
+                  <button type="button" className="link-roxo" onClick={() => setTrocar(true)}>Trocar</button>
+                </p>
+              )
+            )
+          ) : trocar || !horaOk(horaS) || !valor ? (
             <div className="tres campos-sessao" style={{ gap: 10 }}>
               <label className="campo">
                 Dia
@@ -390,7 +462,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           ) : (
             <>
               {aindaVai ? (
-                <p className="detalhe" role="note">Essa sessão ainda não aconteceu. Atendido e Faltou aparecem perto do horário.</p>
+                <p className="detalhe" role="note">Atendido e Faltou aparecem perto do horário.</p>
               ) : (
               <button type="button" className="grande-btn verde press" disabled={salvando} onClick={() => salvar('ok')}>
                 <span>Atendido</span>
@@ -403,7 +475,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
                   <i className="bola">!</i>
                 </button>
               )}
-              {marcada && (pendente(marcada) || marcada.status === 'realizado' || marcada.status === 'falta') && (
+              {marcada && !podeMudar && (marcada.status === 'realizado' || marcada.status === 'falta') && (
                 <button type="button" className="grande-btn press" onClick={() => { setModoQuando('reag'); setNovoDia(diaLivre(dia, horaS, marcada?.id ?? null)); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
                   <span>Mudou o dia</span>
                   <i className="bola cinza">→</i>

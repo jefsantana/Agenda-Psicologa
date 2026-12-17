@@ -306,6 +306,14 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
   }
 }
 
+/** Muda o dia e o horário de uma sessão marcada (ainda não lançada), na própria sessão. */
+export async function mudarHorario(repo: Repo, a: Atendimento, dia: string, h: string): Promise<void> {
+  const ini = juntarDataHora(dia, h);
+  await repo.checarHorarios?.([{ inicio: ini, ignorar: a.id }]);
+  const fim = new Date(ini.getTime() + DURACAO_MIN * 60000);
+  await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: ini.toISOString(), fim: fim.toISOString(), tipo: a.tipo, status: a.status, valor: a.valor, convenio_id: a.convenio_id });
+}
+
 /** Botões rápidos da tela Hoje. */
 export async function lancarRapido(repo: Repo, a: Atendimento, valor: number, convenioId: string | null) {
   await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: 'realizado', valor, convenio_id: convenioId });
