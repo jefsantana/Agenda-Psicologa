@@ -164,6 +164,12 @@ export function criarDemoRepo(): Repo {
       b.pacientes = b.pacientes.filter((p) => p.id !== id);
       gravar(b);
     },
+    async arquivarPaciente(id, arquivar) {
+      const b = carregar();
+      const p = b.pacientes.find((x) => x.id === id);
+      if (p) p.ativo = !arquivar;
+      gravar(b);
+    },
     async excluirAtendimento(id) {
       const b = carregar();
       b.atendimentos = b.atendimentos.filter((a) => a.id !== id);

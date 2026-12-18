@@ -11,14 +11,19 @@ export function Clientes() {
   const [busca, setBusca] = useState('');
   const [nova, setNova] = useState(false);
   const [aba, setAba] = useState<'todas' | 'part' | 'conv'>('todas');
+  const [verArquivadas, setVerArquivadas] = useState(false);
 
   const termo = busca.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '');
+  const bate = (p: { nome: string }) => !termo || p.nome.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '').includes(termo);
+  // Arquivadas saem da lista principal; na busca elas aparecem também.
   const lista = pacientes
-    .filter((p) => !termo || p.nome.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '').includes(termo))
+    .filter((p) => bate(p) && (p.ativo || !!termo))
     .sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  const ativas = pacientes.filter((p) => p.ativo).length;
-  const nPart = pacientes.filter((p) => !p.convenio_id).length;
-  const nConv = pacientes.length - nPart;
+  const ativasL = pacientes.filter((p) => p.ativo);
+  const arquivadas = pacientes.filter((p) => !p.ativo).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const ativas = ativasL.length;
+  const nPart = ativasL.filter((p) => !p.convenio_id).length;
+  const nConv = ativas - nPart;
 
   // Grupos: Particular e um para cada convênio, com quantas pessoas.
   const grupos = new Map<string, typeof lista>();
@@ -46,7 +51,7 @@ export function Clientes() {
         <input className="busca" type="search" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
         {carregando && <div className="vazio">Carregando…</div>}
         <div className="abas" role="tablist">
-          {([['todas', 'Todas', pacientes.length], ['part', 'Particular', nPart], ['conv', 'Convênio', nConv]] as const).map(([id, rot, n]) => (
+          {([['todas', 'Todas', ativas], ['part', 'Particular', nPart], ['conv', 'Convênio', nConv]] as const).map(([id, rot, n]) => (
             <button key={id} type="button" role="tab" aria-selected={aba === id} className={'aba press' + (aba === id ? ' on' : '')} onClick={() => setAba(id)}>
               {rot} <b>{n}</b>
             </button>
@@ -64,7 +69,7 @@ export function Clientes() {
                   <button key={p.id} type="button" className="card press" onClick={() => ir(`cliente/${p.id}`)}>
                     <span className="cresce coluna" style={{ gap: 0 }}>
                       <span className="nome">{p.nome}</span>
-                      {!p.ativo && <span className="detalhe">Inativa</span>}
+                      {!p.ativo && <span className="detalhe">Arquivada</span>}
                     </span>
                     {deve > 0 && <Pill tom="roxo">{brl(deve)}</Pill>}
                   </button>
@@ -72,8 +77,23 @@ export function Clientes() {
               })}
             </div>
           ))}
-          {!carregando && nomesGrupos.length === 0 && <p className="vazio">{busca ? 'Ninguém com esse nome.' : aba !== 'todas' && pacientes.length ? 'Ninguém aqui ainda.' : 'Nenhuma cliente ainda. Toque em Nova.'}</p>}
+          {!carregando && nomesGrupos.length === 0 && <p className="vazio">{busca ? 'Ninguém com esse nome.' : aba !== 'todas' && ativas ? 'Ninguém aqui ainda.' : 'Nenhuma cliente ainda. Toque em Nova.'}</p>}
         </section>
+        {!termo && arquivadas.length > 0 && (
+          <section className="coluna" style={{ gap: 6 }}>
+            <button type="button" className="btn claro press" onClick={() => setVerArquivadas((v) => !v)}>
+              {verArquivadas ? 'Esconder arquivadas' : `Ver arquivadas (${arquivadas.length})`}
+            </button>
+            {verArquivadas && arquivadas.map((p) => (
+              <button key={p.id} type="button" className="card press" onClick={() => ir(`cliente/${p.id}`)}>
+                <span className="cresce coluna" style={{ gap: 0 }}>
+                  <span className="nome">{p.nome}</span>
+                  <span className="detalhe">Arquivada · toque para ver o histórico ou desarquivar</span>
+                </span>
+              </button>
+            ))}
+          </section>
+        )}
       </main>
       <Menu ativo="clientes" />
       {nova && <NovaCliente comAgenda fechar={() => setNova(false)} criada={(p) => ir(`cliente/${p.id}`)} />}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
-import { lancar, mudarHorario, useDados, type Resultado } from '../store';
+import { lancar, mudarHorario, mudarTipo, useDados, type Resultado } from '../store';
 import { atrasada, brl, lerValor, valorCampo, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
@@ -26,6 +26,20 @@ function diaEmPalavras(d: string): string {
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 const quandoTxt = (d: string, h: string) => `${dataGrupo(deDiaISO(d))}${h ? ' · ' + h : ''}`;
+
+type Tipo = 'presencial' | 'online';
+/** Presencial ou online: dois botões lado a lado. */
+function TipoEscolha({ valor, mudar, desligado }: { valor: Tipo; mudar: (t: Tipo) => void; desligado?: boolean }) {
+  return (
+    <div className="dois" style={{ gap: 8 }} role="group" aria-label="Presencial ou online">
+      {(['presencial', 'online'] as const).map((t) => (
+        <button key={t} type="button" className={'chip press' + (valor === t ? ' on' : '')} aria-pressed={valor === t} disabled={desligado} onClick={() => mudar(t)}>
+          {t === 'presencial' ? 'Presencial' : 'Online'}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Lancar({ q }: { q: URLSearchParams }) {
   const { atendimentos, pacientes, paciente, convenio, cobrancas, repo, recarregar, carregando, quemEstaNoHorario, marcadasDe } = useDados();
@@ -64,6 +78,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   // Dia e horário da sessão marcada, para trocar ali mesmo.
   const [movDia, setMovDia] = useState(at ? diaISO(new Date(at.inicio)) : diaInicial);
   const [movHora, setMovHora] = useState(at ? hora(at.inicio) : '');
+  const [tipoS, setTipoS] = useState<Tipo>(at?.tipo ?? 'presencial');
+  const [busca, setBusca] = useState('');
   const [feito, setFeito] = useState<{ res: Resultado; texto: string; ultimo: Dia } | null>(null);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -91,6 +107,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     setNovoDia(diaLivre(diaISO(new Date(at.inicio)), hora(at.inicio), at.id));
     setMovDia(diaISO(new Date(at.inicio)));
     setMovHora(hora(at.inicio));
+    setTipoS(at.tipo ?? 'presencial');
   }, [at?.id]); // eslint-disable-line
 
   // Valor: o da sessão, ou o de sempre da cliente (ou do convênio).
@@ -114,6 +131,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
       setNovaHora(hora(marcada.inicio));
       setMovDia(diaISO(new Date(marcada.inicio)));
       setMovHora(hora(marcada.inicio));
+      setTipoS(marcada.tipo ?? 'presencial');
     }
   }, [marcada?.id]); // eslint-disable-line
 
@@ -135,12 +153,16 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const doDia = atendimentos
     .filter((a) => mesmoDia(new Date(a.inicio), deDiaISO(dia)) && a.status !== 'cancelado')
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
+  // Busca pelo nome (sem ligar para acento ou maiúscula).
+  const semAcento = (t: string) => t.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '');
+  const termo = semAcento(busca.trim());
+  const bate = (p: Paciente) => !termo || semAcento(p.nome).includes(termo);
   const primeiras: { p: Paciente; h: string }[] = [];
   doDia.forEach((a) => {
     const p = paciente(a.paciente_id);
-    if (p && !primeiras.some((x) => x.p.id === p.id)) primeiras.push({ p, h: hora(a.inicio) });
+    if (p && bate(p) && !primeiras.some((x) => x.p.id === p.id)) primeiras.push({ p, h: hora(a.inicio) });
   });
-  const resto = pacientes.filter((p) => p.ativo && !primeiras.some((x) => x.p.id === p.id)).sort((a, b) => a.nome.localeCompare(b.nome));
+  const resto = pacientes.filter((p) => p.ativo && bate(p) && !primeiras.some((x) => x.p.id === p.id)).sort((a, b) => a.nome.localeCompare(b.nome));
 
   function escolher(p: Paciente) {
     setPacienteId(p.id);
@@ -231,7 +253,9 @@ export function Lancar({ q }: { q: URLSearchParams }) {
         cobrarFalta: cobrar,
         novoDia,
         novaHora,
-        outrosDias: agendar || res === 'reag' ? outros : []
+        outrosDias: agendar || res === 'reag' ? outros : [],
+        // Sessão já marcada sendo lançada fica como era; marcar, mudar o dia ou lançar sem marcação usa a escolha.
+        tipo: marcada && !agendar && res !== 'reag' ? undefined : tipoS
       });
       await recarregar();
       const todos = res === 'agendar' || res === 'reag' ? [{ dia: novoDia, hora: novaHora }, ...outros] : [];
@@ -385,6 +409,8 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
       {passo === 'quem' && (
         <section className="coluna" style={{ gap: 12 }}>
+          <input className="busca" type="search" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente pelo nome" />
+          {termo && primeiras.length === 0 && resto.length === 0 && <p className="vazio">Ninguém com esse nome. Toque em Nova pessoa para cadastrar.</p>}
           {primeiras.map(({ p, h }) => (
             <button key={p.id} type="button" className="grande-btn press" onClick={() => escolher(p)}>
               <span>{p.nome}</span>
@@ -425,6 +451,24 @@ export function Lancar({ q }: { q: URLSearchParams }) {
                 </label>
               </div>
               <p className="detalhe" style={{ margin: 0 }}>{diaEmPalavras(movDia)}{movHora ? ` · ${movHora}` : ''}</p>
+              <TipoEscolha
+                valor={tipoS}
+                desligado={salvando}
+                mudar={async (t) => {
+                  if (!marcada || t === tipoS) return;
+                  setTipoS(t);
+                  setSalvando(true);
+                  setErro(null);
+                  try {
+                    await mudarTipo(repo, marcada, t);
+                  } catch (e) {
+                    setTipoS(marcada.tipo ?? 'presencial');
+                    setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
+                  } finally {
+                    setSalvando(false);
+                  }
+                }}
+              />
               {avisoMov && <p className="detalhe txt-erro" style={{ margin: 0 }}>{avisoMov}</p>}
               {mudou ? (
                 <button type="button" className="grande-btn roxo press" disabled={salvando || !!avisoMov || !horaOk(movHora)} onClick={salvarMudanca}>
@@ -568,6 +612,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
             </label>
           </div>
           <p className="resumo-linha" style={{ margin: 0 }}>{diaEmPalavras(novoDia)}{novaHora ? ` · ${novaHora}` : ''}</p>
+          <TipoEscolha valor={tipoS} mudar={setTipoS} />
           {ocupadoPor[0] ? <p className="detalhe txt-erro">{ocupadoPor[0]}</p> : jaTem(novoDia, marcada?.id) && <p className="detalhe txt-erro">{nome} já tem sessão nesse dia.</p>}
 
           {modoQuando === 'agendar' && outros.map((o, i) => (

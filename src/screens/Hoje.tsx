@@ -196,6 +196,7 @@ export function Hoje({ nome }: { nome: string }) {
                       <span className="nome">{nomeP}</span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>
                         {lancada ? 'Lançada' : eAgora ? 'Agora' : semLancar(a) ? 'Lançamento atrasado' : 'Próxima'} · {hora(a.inicio)}
+                        {a.tipo === 'online' ? ' · Online' : ''}
                         {v ? ` · ${brl(v)}` : ''}
                       </span>
                     </span>
@@ -267,7 +268,7 @@ export function Hoje({ nome }: { nome: string }) {
               <button key={a.id} type="button" className={'card press' + (semLancar(a) ? ' sem-lancar' : '')} onClick={() => ir(`lancar?at=${a.id}`)}>
                 <span className="cresce coluna" style={{ gap: 0 }}>
                   <span className="nome">{nomeP}</span>
-                  <span className={'detalhe' + (a.status === 'remarcar' || a.status === 'cancelado' ? ' riscado' : '')}>{hora(a.inicio)}</span>
+                  <span className={'detalhe' + (a.status === 'remarcar' || a.status === 'cancelado' ? ' riscado' : '')}>{hora(a.inicio)}{a.tipo === 'online' ? ' · Online' : ''}</span>
                 </span>
                 {!pendente(a) && <Pill tom={et.tom}>{et.texto}</Pill>}
                 {semLancar(a) && <Pill tom="erro">Lançamento atrasado</Pill>}

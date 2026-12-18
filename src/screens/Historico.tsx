@@ -8,8 +8,10 @@ import { NovaCliente } from './NovaCliente';
 
 
 export function Historico({ id }: { id: string }) {
-  const { paciente, atendimentos, carregando, convenio, cobrancas, deveDe, pacoteDe } = useDados();
+  const { paciente, atendimentos, carregando, convenio, cobrancas, deveDe, pacoteDe, repo } = useDados();
   const [editar, setEditar] = useState(false);
+  const [arquivando, setArquivando] = useState(false);
+  const [erroArq, setErroArq] = useState<string | null>(null);
   const p = paciente(id);
 
   if (!p) {
@@ -42,6 +44,18 @@ export function Historico({ id }: { id: string }) {
 
   const lista = passadas;
 
+  async function arquivar(sim: boolean) {
+    setArquivando(true);
+    setErroArq(null);
+    try {
+      await repo.arquivarPaciente(id, sim);
+    } catch (e) {
+      setErroArq(e instanceof Error ? e.message : 'Não consegui salvar.');
+    } finally {
+      setArquivando(false);
+    }
+  }
+
   return (
     <main className="tela">
       <header className="entre">
@@ -60,6 +74,16 @@ export function Historico({ id }: { id: string }) {
         </div>
       </section>
 
+      {!p.ativo && (
+        <div className="aviso-arquivada" role="status">
+          <strong>Cliente arquivada</strong>
+          <span className="detalhe">Não aparece na lista principal nem no Lançar. O histórico continua aqui.</span>
+          <button type="button" className="btn prim press" disabled={arquivando} onClick={() => arquivar(false)}>
+            Desarquivar
+          </button>
+        </div>
+      )}
+
       <section className="dois">
         <div className="mini"><strong>{feitas}</strong><span>sessões</span></div>
         <div className="mini"><strong>{faltas}</strong><span>{faltas === 1 ? 'falta' : 'faltas'}</span></div>
@@ -69,7 +93,7 @@ export function Historico({ id }: { id: string }) {
         <div className="card">
           <span className="cresce coluna" style={{ gap: 0 }}>
             <span className="detalhe">Próxima sessão</span>
-            <span className="nome">{dataGrupo(new Date(proxima.inicio))} · {hora(proxima.inicio)}</span>
+            <span className="nome">{dataGrupo(new Date(proxima.inicio))} · {hora(proxima.inicio)}{proxima.tipo === 'online' ? ' · Online' : ''}</span>
             <button type="button" className="link-roxo" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => ir(`lancar?at=${proxima.id}`)}>
               Mudar o dia ou o horário
             </button>
@@ -90,7 +114,7 @@ export function Historico({ id }: { id: string }) {
             <button key={a.id} type="button" className="item press" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', textAlign: 'left', font: 'inherit', color: 'inherit' }} onClick={() => ir(`lancar?at=${a.id}`)}>
               <span className="cresce coluna" style={{ gap: 0 }}>
                 <span className="nome" style={{ fontWeight: 500 }}>{dataGrupo(new Date(a.inicio))}</span>
-                <span className="detalhe">{hora(a.inicio)}</span>
+                <span className="detalhe">{hora(a.inicio)}{a.tipo === 'online' ? ' · Online' : ''}</span>
               </span>
               <Pill tom="roxo">Marcada</Pill>
             </button>
@@ -110,7 +134,7 @@ export function Historico({ id }: { id: string }) {
             <button key={a.id} type="button" className="item press" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', textAlign: 'left', font: 'inherit', color: 'inherit' }} onClick={() => ir(`lancar?at=${a.id}`)}>
               <span className="cresce coluna" style={{ gap: 0 }}>
                 <span className="nome" style={{ fontWeight: 500 }}>{dataGrupo(new Date(a.inicio))}</span>
-                <span className="detalhe">{hora(a.inicio)}{a.lancamento ? ` · ${brl(a.lancamento.valor)}` : ''}</span>
+                <span className="detalhe">{hora(a.inicio)}{a.tipo === 'online' ? ' · Online' : ''}{a.lancamento ? ` · ${brl(a.lancamento.valor)}` : ''}</span>
               </span>
               <Pill tom={et.tom}>{et.texto}</Pill>
             </button>
@@ -122,6 +146,13 @@ export function Historico({ id }: { id: string }) {
       <button type="button" className="btn escuro press" onClick={() => ir(`lancar?p=${p.id}`)}>
         <IcMais /> Lançar ou agendar sessão
       </button>
+
+      {p.ativo && (
+        <button type="button" className="btn claro press" disabled={arquivando} onClick={() => arquivar(true)}>
+          Arquivar cliente (parou de vir)
+        </button>
+      )}
+      {erroArq && <p className="erro-msg" role="alert">{erroArq}</p>}
 
       {editar && <NovaCliente editar={p} fechar={() => setEditar(false)} excluida={() => location.replace('#/clientes')} />}
     </main>

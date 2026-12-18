@@ -212,6 +212,11 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       const r3 = await sb.from('pacientes').delete().eq('id', id);
       falhou(r3.error);
     },
+    async arquivarPaciente(id, arquivar) {
+      // Usa a coluna ativo que já existe; nada do histórico é apagado.
+      const { error } = await sb.from('pacientes').update({ ativo: !arquivar, status: arquivar ? 'inativo' : 'ativo' }).eq('id', id);
+      falhou(error);
+    },
     async excluirAtendimento(id) {
       // Leva junto o valor (lancamentos) e a ligação de dia mudado (remarcacoes).
       const { error } = await sb.from('atendimentos').delete().eq('id', id);

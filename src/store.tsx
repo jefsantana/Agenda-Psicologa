@@ -133,6 +133,12 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
         setAtendimentos((l) => l.filter((x) => x.paciente_id !== id));
         void buscar();
       },
+      async arquivarPaciente(id, arquivar) {
+        await repoBase.arquivarPaciente(id, arquivar);
+        marcou();
+        setPacientes((l) => l.map((x) => (x.id === id ? { ...x, ativo: !arquivar } : x)));
+        void buscar();
+      },
       async excluirAtendimento(id) {
         await repoBase.excluirAtendimento(id);
         marcou();
@@ -257,12 +263,14 @@ export interface Lancar {
   novaHora?: string;
   /** Outros dias para agendar da mesma cliente (YYYY-MM-DD e HH:MM). */
   outrosDias?: { dia: string; hora: string }[];
+  /** Presencial ou online (sem isso, fica como a sessão já era, ou presencial). */
+  tipo?: 'presencial' | 'online';
 }
 
 export async function lancar(repo: Repo, l: Lancar): Promise<void> {
   const ini = juntarDataHora(l.dia, l.hora);
   const fim = new Date(ini.getTime() + DURACAO_MIN * 60000);
-  const tipo = l.atendimento?.tipo ?? 'presencial';
+  const tipo = l.tipo ?? l.atendimento?.tipo ?? 'presencial';
   const base = { paciente_id: l.pacienteId, inicio: ini.toISOString(), fim: fim.toISOString(), tipo, convenio_id: l.convenioId };
 
   const salvar = (id: string | null, status: Status, valor: number | null, inicio = base.inicio, fimISO = base.fim) =>
@@ -330,6 +338,11 @@ export async function mudarHorario(repo: Repo, a: Atendimento, dia: string, h: s
     novaHora: h,
     outrosDias: []
   });
+}
+
+/** Troca presencial/online de uma sessão marcada (ainda sem lançar). */
+export async function mudarTipo(repo: Repo, a: Atendimento, tipo: 'presencial' | 'online') {
+  await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo, status: a.status, valor: a.lancamento?.valor ?? null, convenio_id: a.convenio_id });
 }
 
 /** Botões rápidos da tela Hoje. */

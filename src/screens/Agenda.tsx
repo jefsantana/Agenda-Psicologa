@@ -1,10 +1,10 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Menu, Voltar } from '../comum';
 import type { Atendimento } from '../data/types';
 import { IcDir, IcEsq } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { atrasada, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, nomeMes, pad, primeiroNome, somarDias } from '../util';
+import { DURACAO_MIN, atrasada, choqueDeHorario, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, nomeMes, pad, primeiroNome, somarDias } from '../util';
 
 /*
  * Agenda em grade semanal, como a folha de papel do Jef:
@@ -32,6 +32,7 @@ function tom(a: Atendimento): string {
 export function Agenda({ diaSel }: { diaSel: string | null }) {
   const { atendimentos, paciente, cobrir } = useDados();
   const hoje = new Date();
+  const [livreSel, setLivreSel] = useState<string | null>(null);
   const sel = diaSel ? deDiaISO(diaSel) : hoje;
   const seg = segundaDe(sel);
   useEffect(() => cobrir(seg), [seg.getTime()]); // eslint-disable-line
@@ -67,6 +68,28 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
 
   // Tocar no horário (coluna da esquerda) lança ou marca nesse horário: hoje, se hoje está na semana; senão, o primeiro dia mostrado.
   const diaDoHorario = dias.find((d) => mesmoDia(d, hoje)) ?? dias[0] ?? seg;
+
+  // Horários livres de um dia (das 7h às 21h): cada hora cheia e o fim de cada sessão (para encaixar logo depois).
+  const diaLivre = (livreSel && dias.find((d) => diaISO(d) === livreSel)) || diaDoHorario;
+  function livresDe(d: Date): string[] {
+    const minutos = new Set<number>();
+    for (let h = HORA_INI; h <= HORA_FIM; h++) minutos.add(h * 60);
+    daSemana.forEach((a) => {
+      const ini = new Date(a.inicio);
+      if (!mesmoDia(ini, d)) return;
+      const m = ini.getHours() * 60 + ini.getMinutes() + DURACAO_MIN;
+      if (m >= HORA_INI * 60 && m <= HORA_FIM * 60) minutos.add(m);
+    });
+    return [...minutos]
+      .sort((x, y) => x - y)
+      .filter((m) => {
+        const t = new Date(d);
+        t.setHours(Math.floor(m / 60), m % 60, 0, 0);
+        return t.getTime() > hoje.getTime() && !choqueDeHorario(atendimentos, { inicio: t });
+      })
+      .map((m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`);
+  }
+  const livres = livresDe(diaLivre);
 
   const celula = (d: Date, h: number) => daSemana.filter((a) => mesmoDia(new Date(a.inicio), d) && new Date(a.inicio).getHours() === h);
 
@@ -136,7 +159,9 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
                       return (
                         <button key={a.id} type="button" className={'grade-sessao ' + tom(a)} onClick={() => ir(`lancar?at=${a.id}`)}>
                           {primeiroNome(p?.nome ?? 'Cliente')}
-                          {!hr.endsWith(':00') && <small>{hr}</small>}
+                          {(!hr.endsWith(':00') || a.tipo === 'online') && (
+                            <small>{[!hr.endsWith(':00') ? hr : '', a.tipo === 'online' ? 'online' : ''].filter(Boolean).join(' · ')}</small>
+                          )}
                         </button>
                       );
                     })}
@@ -146,6 +171,31 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
             </Linha>
           ))}
         </div>
+
+        <section className="livres" aria-label="Horários livres">
+          <h2 className="rotulo" style={{ margin: 0 }}>Horários livres</h2>
+          <div className="livres-dias">
+            {dias.map((d) => (
+              <button key={diaISO(d)} type="button" className={'chip press' + (mesmoDia(d, diaLivre) ? ' on' : '')} onClick={() => setLivreSel(diaISO(d))}>
+                {SIGLAS[d.getDay()].toLowerCase()} {d.getDate()}
+              </button>
+            ))}
+          </div>
+          {livres.length ? (
+            <div className="livres-horas">
+              {livres.map((h) => (
+                <button key={h} type="button" className="chip press" aria-label={`Marcar às ${h}`} onClick={() => ir(`lancar?dia=${diaISO(diaLivre)}&hora=${h}`)}>
+                  {h}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="detalhe" style={{ margin: 0 }}>
+              {inicioDoDia(diaLivre) < inicioDoDia(hoje) ? 'Esse dia já passou.' : 'Nenhum horário livre nesse dia.'}
+            </p>
+          )}
+          {livres.length > 0 && <p className="detalhe" style={{ margin: 0 }}>Toque num horário para marcar.</p>}
+        </section>
 
         <p className="grade-legenda">
           <i className="marcada" /> Marcada <i className="ok" /> Atendida <i className="falta" /> Faltou <i className="atrasada" /> Lançamento atrasado
