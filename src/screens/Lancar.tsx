@@ -505,8 +505,9 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           )}
 
           {at && (
-            <button type="button" className="link-roxo txt-erro" style={{ alignSelf: 'center', marginTop: 10 }} onClick={() => ir('apagar')}>
-              Lançou por engano? Apagar esta sessão
+            <button type="button" className="grande-btn press txt-erro" style={{ marginTop: 6 }} onClick={() => ir('apagar')}>
+              <span>Lançou por engano? Apagar</span>
+              <i className="bola vermelha">×</i>
             </button>
           )}
         </section>

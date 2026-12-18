@@ -255,7 +255,8 @@ button.card { font: inherit; }
 .grande-btn.roxo small { color: #E9DDF5; }
 .grande-btn:disabled { opacity: .6; }
 .bola { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 17px; font-weight: 800; color: #fff; flex: none; }
-.verde .bola { background: #2F8F57; } .vermelho .bola { background: #C0442A; } .bola.cinza { background: #999; }
+.verde .bola { background: #2F8F57; } .vermelho .bola { background: #C0442A; } .bola.cinza { background: #999; } .bola.vermelha { background: #C0442A; }
+.grande-btn.txt-erro { color: #8C2F1E; }
 .resumo-linha { font-size: 16px; color: #444; margin-top: 6px; }
 .link-roxo { background: none; border: 0; padding: 4px 0; color: #820AD1; font: inherit; font-weight: 700; }
 .feito-icone { width: 96px; height: 96px; border-radius: 50%; background: #E8F6EC; color: #2F8F57; font-size: 52px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 12px auto 0; }
