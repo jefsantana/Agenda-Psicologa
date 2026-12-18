@@ -121,7 +121,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     ? null
     : at.status === 'realizado' ? 'Atendido'
     : at.status === 'falta' ? (at.valor != null ? 'Faltou, cobrada' : 'Faltou, sem cobrança')
-    : at.status === 'remarcar' ? 'Mudou o dia'
+    : at.status === 'remarcar' ? (at.remarcadaPara ? `Mudou para ${dataGrupo(new Date(at.remarcadaPara))} às ${hora(at.remarcadaPara)}` : 'Mudou o dia')
     : at.status === 'cancelado' ? 'Cancelou'
     : null;
   const escolhida = pacienteId ? paciente(pacienteId) : undefined;
