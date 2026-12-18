@@ -282,9 +282,15 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     }
   }
 
-  // Dia que já passou, sem sessão marcada: o normal é lançar como atendido.
+  // Dia ou horário que já passou, sem sessão marcada: o normal é lançar como atendido.
+  const novoEHoje = mesmoDia(deDiaISO(novoDia), hoje);
   const passadoSemSessao =
-    modoQuando === 'agendar' && !marcada && !feito && !!pacienteId && outros.length === 0 && deDiaISO(novoDia) < inicioDoDia(hoje);
+    modoQuando === 'agendar' && !marcada && !feito && !!pacienteId && outros.length === 0 &&
+    (deDiaISO(novoDia).getTime() < inicioDoDia(hoje).getTime() || (novoEHoje && horaOk(novaHora) && juntarDataHora(novoDia, novaHora).getTime() < Date.now()));
+  // Aviso de Atenção antes de salvar uma sessão de hoje ou de um dia que já passou.
+  const [atencao, setAtencao] = useState<null | 'ok' | 'marcar'>(null);
+  const precisaAtencao =
+    modoQuando === 'agendar' && [novoDia, ...outros.map((o) => o.dia)].some((d) => deDiaISO(d).getTime() <= inicioDoDia(hoje).getTime());
   const [lancarOk, setLancarOk] = useState(false);
   function lancarAtendidoNoDia() {
     if (!horaOk(novaHora || horaS)) return setErro('Escolha o horário.');
@@ -393,7 +399,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const sub: Partial<Record<Passo, string>> = {
     como: escolhida?.nome,
     falta: `${nome} faltou`,
-    quando: modoQuando === 'reag' ? `Nova data para ${nome}` : passadoSemSessao ? `Sessão de ${nome} num dia que já passou.` : `Sessões de ${nome}. Pode marcar vários dias.`,
+    quando: modoQuando === 'reag' ? `Nova data para ${nome}` : passadoSemSessao ? (novoEHoje ? `Sessão de ${nome} hoje, num horário que já passou.` : `Sessão de ${nome} num dia que já passou.`) : `Sessões de ${nome}. Pode marcar vários dias.`,
     cancelar: escolhida ? `${nome} · ${quandoTxt(dia, horaS)}` : '',
     apagar: at ? `${nome} · ${quandoTxt(diaISO(new Date(at.inicio)), hora(at.inicio))}` : ''
   };
@@ -657,20 +663,48 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           )}
 
           {passadoSemSessao && (
-            <button type="button" className="grande-btn roxo empilhado press" disabled={salvando || temChoque} onClick={lancarAtendidoNoDia} style={{ marginTop: 8 }}>
+            <button type="button" className="grande-btn roxo empilhado press" disabled={salvando || temChoque} onClick={() => (precisaAtencao ? setAtencao('ok') : lancarAtendidoNoDia())} style={{ marginTop: 8 }}>
               <span>{temChoque ? 'Horário ocupado' : salvando ? 'Salvando…' : 'Atendido'}</span>
               <small>{temChoque ? 'Troque o horário acima para lançar' : `Lançar a sessão de ${quandoTxt(novoDia, novaHora || horaS)} como feita`}</small>
             </button>
           )}
 
-          <button type="button" className={passadoSemSessao ? 'grande-btn press' : 'grande-btn roxo press'} disabled={salvando || temChoque} onClick={() => salvar(modoQuando)} style={{ marginTop: 8 }}>
+          <button type="button" className={passadoSemSessao ? 'grande-btn press' : 'grande-btn roxo press'} disabled={salvando || temChoque} onClick={() => (precisaAtencao ? setAtencao('marcar') : salvar(modoQuando))} style={{ marginTop: 8 }}>
             <span>{temChoque && !passadoSemSessao ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : avisoMuitas ? 'Marcar mesmo assim' : outros.length ? `Marcar ${outros.length + 1} sessões` : passadoSemSessao ? 'Só marcar, sem lançar' : 'Marcar'}</span>
           </button>
 
-          {modoQuando === 'agendar' && !marcada && !feito && pacienteId && !passadoSemSessao && deDiaISO(dia) <= inicioDoDia(hoje) && (
-            <button type="button" className="link-roxo" style={{ alignSelf: 'center', marginTop: 4 }} onClick={() => { setHora(novaHora || horaS); ir('como'); }}>
-              Atendeu {mesmoDia(deDiaISO(dia), hoje) ? 'hoje' : 'nesse dia'} sem estar marcada? Lançar como atendido
-            </button>
+          {atencao && (
+            <div className="folha-fundo" onClick={() => setAtencao(null)}>
+              <div className="folha" role="alertdialog" aria-modal="true" aria-label="Atenção" onClick={(e) => e.stopPropagation()}>
+                <h2 className="titulo-m atencao-tit">⚠️ Atenção</h2>
+                <p className="sub" style={{ margin: 0 }}>
+                  {novoEHoje
+                    ? `Você está lançando uma sessão de hoje: ${quandoTxt(novoDia, novaHora || horaS)}.`
+                    : deDiaISO(novoDia).getTime() < inicioDoDia(hoje).getTime()
+                      ? `Você está lançando uma sessão num dia que já passou: ${quandoTxt(novoDia, novaHora || horaS)}.`
+                      : 'Um dos dias da lista é hoje ou já passou.'}
+                </p>
+                <p className="sub" style={{ margin: 0 }}>
+                  {atencao === 'ok' ? `A sessão de ${nome} vai entrar como atendida.` : `A sessão de ${nome} vai ficar marcada, sem lançar.`} Confira antes de continuar.
+                </p>
+                <button
+                  type="button"
+                  className="btn prim press"
+                  disabled={salvando}
+                  onClick={() => {
+                    const acao = atencao;
+                    setAtencao(null);
+                    if (acao === 'ok') lancarAtendidoNoDia();
+                    else void salvar(modoQuando);
+                  }}
+                >
+                  Confirmar
+                </button>
+                <button type="button" className="btn claro press" onClick={() => setAtencao(null)}>
+                  Voltar
+                </button>
+              </div>
+            </div>
           )}
         </section>
       )}
