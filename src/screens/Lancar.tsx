@@ -609,9 +609,9 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           )}
 
           {passadoSemSessao && (
-            <button type="button" className="grande-btn roxo press" disabled={salvando || temChoque} onClick={lancarAtendidoNoDia} style={{ marginTop: 8 }}>
-              <span>{temChoque ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : 'Atendido'}</span>
-              <small>Lançar a sessão de {quandoTxt(novoDia, novaHora || horaS)} como feita</small>
+            <button type="button" className="grande-btn roxo empilhado press" disabled={salvando || temChoque} onClick={lancarAtendidoNoDia} style={{ marginTop: 8 }}>
+              <span>{temChoque ? 'Horário ocupado' : salvando ? 'Salvando…' : 'Atendido'}</span>
+              <small>{temChoque ? 'Troque o horário acima para lançar' : `Lançar a sessão de ${quandoTxt(novoDia, novaHora || horaS)} como feita`}</small>
             </button>
           )}
 
@@ -633,7 +633,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           <p className="feito-txt">{feito.texto}</p>
           {pacoteTxt && <p className="feito-pacote">{pacoteTxt}</p>}
           {feito.res === 'ok' && (
-            <button type="button" className="grande-btn roxo press" onClick={marcarProxima} style={{ marginTop: 10 }}>
+            <button type="button" className="grande-btn roxo empilhado press" onClick={marcarProxima} style={{ marginTop: 10 }}>
               <span>Marcar a próxima</span>
               <small>{(() => { const b = baseDaProxima(feito.ultimo); return quandoTxt(proximaLivre(b), b.hora); })()}</small>
             </button>
