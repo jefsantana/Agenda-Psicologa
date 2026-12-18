@@ -221,7 +221,7 @@ export function Hoje({ nome }: { nome: string }) {
                           Atendido
                         </button>
                       )}
-                      <div className={aindaVai ? 'dois' : 'tres'}>
+                      <div className={aindaVai ? 'coluna' : 'dois'}>
                         {!aindaVai && (
                           <button type="button" className="btn claro press txt-erro" onClick={() => ir(`lancar?at=${a.id}&r=falta`)}>
                             Faltou
@@ -229,9 +229,6 @@ export function Hoje({ nome }: { nome: string }) {
                         )}
                         <button type="button" className="btn claro press txt-roxo" onClick={() => abrirMudanca(a)}>
                           Mudou o dia
-                        </button>
-                        <button type="button" className="btn claro press" onClick={() => ir(`lancar?at=${a.id}&r=desm`)}>
-                          Cancelou
                         </button>
                       </div>
                     </>

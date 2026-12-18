@@ -71,7 +71,7 @@ export function Historico({ id }: { id: string }) {
             <span className="detalhe">Próxima sessão</span>
             <span className="nome">{dataGrupo(new Date(proxima.inicio))} · {hora(proxima.inicio)}</span>
             <button type="button" className="link-roxo" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => ir(`lancar?at=${proxima.id}`)}>
-              Mudar o dia ou cancelar
+              Mudar o dia ou o horário
             </button>
           </span>
           {zap && (
@@ -84,7 +84,7 @@ export function Historico({ id }: { id: string }) {
       {outrasMarcadas.length > 0 && (
         <section className="lista">
           <p className="detalhe" style={{ margin: 0, padding: '10px 14px 4px' }}>
-            Também {outrasMarcadas.length === 1 ? 'marcada' : `marcadas (${outrasMarcadas.length})`} · toque para mudar o dia ou cancelar
+            Também {outrasMarcadas.length === 1 ? 'marcada' : `marcadas (${outrasMarcadas.length})`} · toque para mudar o dia ou o horário
           </p>
           {outrasMarcadas.map((a) => (
             <button key={a.id} type="button" className="item press" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', textAlign: 'left', font: 'inherit', color: 'inherit' }} onClick={() => ir(`lancar?at=${a.id}`)}>

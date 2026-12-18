@@ -41,7 +41,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     if (!q.get('at') && !q.get('p')) return 'quem';
     if (r === 'falta') return 'falta';
     if (r === 'reag') return q.get('at') ? 'como' : 'quando';
-    if (r === 'desm') return 'cancelar';
+    if (r === 'desm') return 'como'; // "Cancelou" saiu do app; link antigo abre a sessão.
     if (q.get('p') && !carregando && !temSessaoNoDia(q.get('p')!, diaInicial)) return 'quando';
     return 'como';
   };
@@ -308,7 +308,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     else if (pronto) pacoteTxt = `${nome} fez as ${TAMANHO_PACOTE} sessões! Já pode receber ${brl(pronto.valor)}.`;
   }
 
-  // Sessão marcada que ainda não começou: só dá para mudar o dia ou cancelar.
+  // Sessão marcada que ainda não começou: só dá para mudar o dia.
   const aindaVai = !!marcada && pendente(marcada) && new Date(marcada.inicio).getTime() - 15 * 60000 > Date.now();
 
   // Sessão marcada e ainda não lançada: dia e horário ficam à vista para trocar.
@@ -482,12 +482,6 @@ export function Lancar({ q }: { q: URLSearchParams }) {
                 <button type="button" className="grande-btn press" onClick={() => { setModoQuando('reag'); setNovoDia(diaLivre(dia, horaS, marcada?.id ?? null)); setNovaHora(horaS); setOutros([]); ir('quando'); }}>
                   <span>Mudou o dia</span>
                   <i className="bola cinza">→</i>
-                </button>
-              )}
-              {marcada && marcada.status !== 'cancelado' && (
-                <button type="button" className="grande-btn press" onClick={() => ir('cancelar')}>
-                  <span>Cancelou</span>
-                  <i className="bola cinza">✕</i>
                 </button>
               )}
             </>
