@@ -3,7 +3,7 @@ import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
 import { lancar, mudarHorario, useDados, type Resultado } from '../store';
-import { brl, lerValor, valorCampo, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { atrasada, brl, lerValor, valorCampo, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 /*
@@ -405,6 +405,12 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
       {passo === 'como' && (
         <section className="coluna" style={{ gap: 12 }}>
+          {at && atrasada(at) && (
+            <div className="aviso-atrasado" role="status">
+              <strong>Lançamento atrasado</strong>
+              <span className="detalhe">Essa sessão já passou e ainda não foi lançada. Escolha Atendido ou Faltou.</span>
+            </div>
+          )}
           {podeMudar && (
             <div className="mudar-card">
               <strong>Dia e horário</strong>

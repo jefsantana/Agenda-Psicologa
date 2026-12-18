@@ -140,6 +140,8 @@ export function saudacao(d = new Date()): string {
 
 export const pendente = (a: Atendimento) =>
   a.status === 'agendado' || a.status === 'confirmado' || a.status === 'aguardando';
+/** Sessão marcada que já terminou e ainda não foi lançada (nem Atendido nem Faltou). */
+export const atrasada = (a: Atendimento, agora = new Date()) => pendente(a) && fimDe(a).getTime() < agora.getTime();
 export const pago = (a: Atendimento) => !!a.lancamento?.pago_em;
 export const aReceber = (a: Atendimento) => !!a.lancamento && !a.lancamento.pago_em;
 
@@ -237,6 +239,7 @@ export function etiqueta(a: Atendimento, proxima?: Atendimento | null, pc?: NoPa
     case 'cancelado':
       return { texto: 'Cancelou', tom: 'cinza' };
     default:
+      if (atrasada(a)) return { texto: 'Lançamento atrasado', tom: 'erro' };
       return { texto: 'Agendada', tom: 'cinza' };
   }
 }

@@ -5,7 +5,7 @@ import { ir } from '../rotas';
 import { LigarAvisos } from '../avisos';
 import { desfazer, lancarRapido, mudarHorario, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, dataGrupo, dataLonga, deDiaISO, diaISO, diaMes, etiqueta, fimDe, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { atrasada, brl, dataGrupo, dataLonga, deDiaISO, diaISO, diaMes, etiqueta, fimDe, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
 
 export function Hoje({ nome }: { nome: string }) {
   const { atendimentos, paciente, convenio, cobrancas, pacoteDe, totalAReceber, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
@@ -39,7 +39,11 @@ export function Hoje({ nome }: { nome: string }) {
   const atendidas = doDia.filter((a) => a.status === 'realizado').length;
   const aAtender = doDia.filter(pendente).length;
   // Sessão que já terminou e ainda não foi lançada.
-  const semLancar = (a: (typeof doDia)[number]) => pendente(a) && fimDe(a).getTime() < agora.getTime();
+  const semLancar = (a: (typeof doDia)[number]) => atrasada(a, agora);
+  // Sessões de outros dias que já passaram e ficaram sem lançar (as de hoje aparecem na lista de hoje).
+  const atrasadasAntes = atendimentos
+    .filter((a) => atrasada(a, agora) && !mesmoDia(new Date(a.inicio), agora))
+    .sort((a, b) => b.inicio.localeCompare(a.inicio));
   const numeros: [number, string][] = [
     [atendidas, atendidas === 1 ? 'atendida' : 'atendidas'],
     [aAtender, 'a atender'],
@@ -154,6 +158,22 @@ export function Hoje({ nome }: { nome: string }) {
           );
         })}
 
+        {atrasadasAntes.length > 0 && (
+          <section className="aviso-atrasado" role="status">
+            <strong>
+              {atrasadasAntes.length === 1 ? 'Lançamento atrasado' : `${atrasadasAntes.length} lançamentos atrasados`}
+            </strong>
+            <span className="detalhe">Já passaram e ainda não foram lançadas. Toque para lançar.</span>
+            {atrasadasAntes.slice(0, 3).map((a) => (
+              <button key={a.id} type="button" className="atrasado-linha press" onClick={() => ir(`lancar?at=${a.id}`)}>
+                <span>{primeiroNome(paciente(a.paciente_id)?.nome ?? 'Cliente')}</span>
+                <small>{diaMes(a.inicio)} às {hora(a.inicio)}</small>
+              </button>
+            ))}
+            {atrasadasAntes.length > 3 && <span className="detalhe">E mais {atrasadasAntes.length - 3} na Agenda.</span>}
+          </section>
+        )}
+
         {erro && <p className="erro-msg">{erro}</p>}
         {aviso && <p className="nota" role="status">✓ {aviso}</p>}
         {carregando && <div className="vazio">Carregando…</div>}
@@ -175,7 +195,7 @@ export function Hoje({ nome }: { nome: string }) {
                     <span className="cresce coluna" style={{ gap: 0 }}>
                       <span className="nome">{nomeP}</span>
                       <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--roxo)' }}>
-                        {lancada ? 'Lançada' : eAgora ? 'Agora' : semLancar(a) ? 'Já passou, sem lançar' : 'Próxima'} · {hora(a.inicio)}
+                        {lancada ? 'Lançada' : eAgora ? 'Agora' : semLancar(a) ? 'Lançamento atrasado' : 'Próxima'} · {hora(a.inicio)}
                         {v ? ` · ${brl(v)}` : ''}
                       </span>
                     </span>
@@ -250,7 +270,7 @@ export function Hoje({ nome }: { nome: string }) {
                   <span className={'detalhe' + (a.status === 'remarcar' || a.status === 'cancelado' ? ' riscado' : '')}>{hora(a.inicio)}</span>
                 </span>
                 {!pendente(a) && <Pill tom={et.tom}>{et.texto}</Pill>}
-                {semLancar(a) && <Pill tom="erro">Sem lançar</Pill>}
+                {semLancar(a) && <Pill tom="erro">Lançamento atrasado</Pill>}
               </button>
             );
           })}

@@ -4,7 +4,7 @@ import type { Atendimento } from '../data/types';
 import { IcDir, IcEsq } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, nomeMes, pad, primeiroNome, somarDias } from '../util';
+import { atrasada, deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, nomeMes, pad, primeiroNome, somarDias } from '../util';
 
 /*
  * Agenda em grade semanal, como a folha de papel do Jef:
@@ -23,6 +23,7 @@ function segundaDe(d: Date): Date {
 }
 
 function tom(a: Atendimento): string {
+  if (atrasada(a)) return 'atrasada';
   if (a.status === 'realizado') return 'ok';
   if (a.status === 'falta') return 'falta';
   return 'marcada';
@@ -147,7 +148,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
         </div>
 
         <p className="grade-legenda">
-          <i className="marcada" /> Marcada <i className="ok" /> Atendida <i className="falta" /> Faltou
+          <i className="marcada" /> Marcada <i className="ok" /> Atendida <i className="falta" /> Faltou <i className="atrasada" /> Lançamento atrasado
         </p>
         <div style={{ height: 70 }} />
       </main>
