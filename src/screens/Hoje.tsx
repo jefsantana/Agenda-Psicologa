@@ -237,6 +237,9 @@ export function Hoje({ nome }: { nome: string }) {
                       Desfazer
                     </button>
                   )}
+                  <button type="button" className="btn link txt-erro" disabled={ocupado} onClick={() => ir(`lancar?at=${a.id}&r=apagar`)}>
+                    Apagar sessão lançada por engano
+                  </button>
                 </div>
               );
             }

@@ -89,6 +89,8 @@ export interface Repo {
   salvarPaciente(p: { id?: string; nome: string; convenio_id: string | null; valor_sessao?: number | null }): Promise<Paciente>;
   /** Apaga a cliente e todas as sessões e cobranças dela. Não dá para desfazer. */
   excluirPaciente(id: string): Promise<void>;
+  /** Apaga uma sessão lançada por engano, com o valor e o pagamento dela. Não fica no histórico. */
+  excluirAtendimento(id: string): Promise<void>;
   listarConvenios(): Promise<Convenio[]>;
   salvarConvenio(c: { id?: string; nome: string; valor_sessao: number | null; prazo_repasse_dias: number | null }): Promise<Convenio>;
   /** Tira o convênio da lista (fica guardado no histórico das sessões antigas). */

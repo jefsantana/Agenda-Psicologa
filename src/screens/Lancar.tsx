@@ -11,7 +11,7 @@ import { NovaCliente } from './NovaCliente';
  * Com quem? → Como foi? → (Cobrar a falta? | Para quando? | Cancelar?) → Salvo!
  */
 
-type Passo = 'quem' | 'como' | 'falta' | 'quando' | 'cancelar' | 'salvo';
+type Passo = 'quem' | 'como' | 'falta' | 'quando' | 'cancelar' | 'apagar' | 'salvo';
 type Dia = { dia: string; hora: string };
 
 const horaOk = (h: string) => /^\d{2}:\d{2}$/.test(h);
@@ -42,6 +42,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     if (r === 'falta') return 'falta';
     if (r === 'reag') return q.get('at') ? 'como' : 'quando';
     if (r === 'desm') return 'como'; // "Cancelou" saiu do app; link antigo abre a sessão.
+    if (r === 'apagar') return q.get('at') ? 'apagar' : 'como';
     if (q.get('p') && !carregando && !temSessaoNoDia(q.get('p')!, diaInicial)) return 'quando';
     return 'como';
   };
@@ -337,6 +338,20 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     }
   }
 
+  async function apagarSessao() {
+    if (!at) return;
+    setSalvando(true);
+    setErro(null);
+    try {
+      await repo.excluirAtendimento(at.id);
+      voltar('hoje');
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui apagar a sessão.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   if (q.get('at') && !at && carregando) return <main className="tela"><div className="vazio">Carregando…</div></main>;
 
   const titulo: Record<Passo, string> = {
@@ -345,13 +360,15 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     falta: 'Cobrar a falta?',
     quando: modoQuando === 'reag' ? 'Para quando?' : passadoSemSessao ? 'Lançar' : 'Agendar',
     cancelar: 'Cancelar a sessão?',
+    apagar: 'Apagar esta sessão?',
     salvo: 'Salvo!'
   };
   const sub: Partial<Record<Passo, string>> = {
     como: escolhida?.nome,
     falta: `${nome} faltou`,
     quando: modoQuando === 'reag' ? `Nova data para ${nome}` : passadoSemSessao ? `Sessão de ${nome} num dia que já passou.` : `Sessões de ${nome}. Pode marcar vários dias.`,
-    cancelar: escolhida ? `${nome} · ${quandoTxt(dia, horaS)}` : ''
+    cancelar: escolhida ? `${nome} · ${quandoTxt(dia, horaS)}` : '',
+    apagar: at ? `${nome} · ${quandoTxt(diaISO(new Date(at.inicio)), hora(at.inicio))}` : ''
   };
 
   return (
@@ -486,6 +503,26 @@ export function Lancar({ q }: { q: URLSearchParams }) {
               )}
             </>
           )}
+
+          {at && (
+            <button type="button" className="link-roxo txt-erro" style={{ alignSelf: 'center', marginTop: 10 }} onClick={() => ir('apagar')}>
+              Lançou por engano? Apagar esta sessão
+            </button>
+          )}
+        </section>
+      )}
+
+      {passo === 'apagar' && at && (
+        <section className="coluna" style={{ gap: 12 }}>
+          <p className="detalhe" style={{ margin: 0 }}>
+            A sessão sai da agenda, do histórico e dos valores, como se nunca tivesse sido lançada. Não dá para desfazer.
+          </p>
+          <button type="button" className="grande-btn vermelho press" disabled={salvando} onClick={apagarSessao}>
+            <span>Sim, apagar</span>
+          </button>
+          <button type="button" className="grande-btn press" onClick={atras}>
+            <span>Não, voltar</span>
+          </button>
         </section>
       )}
 

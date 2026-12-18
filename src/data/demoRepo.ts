@@ -164,6 +164,12 @@ export function criarDemoRepo(): Repo {
       b.pacientes = b.pacientes.filter((p) => p.id !== id);
       gravar(b);
     },
+    async excluirAtendimento(id) {
+      const b = carregar();
+      b.atendimentos = b.atendimentos.filter((a) => a.id !== id);
+      b.lancamentos = b.lancamentos.filter((l) => l.atendimento_id !== id);
+      gravar(b);
+    },
     async listarConvenios() {
       return [...carregar().convenios].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     },

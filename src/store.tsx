@@ -133,6 +133,12 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
         setAtendimentos((l) => l.filter((x) => x.paciente_id !== id));
         void buscar();
       },
+      async excluirAtendimento(id) {
+        await repoBase.excluirAtendimento(id);
+        marcou();
+        setAtendimentos((l) => l.filter((x) => x.id !== id));
+        void buscar();
+      },
       async salvarConvenio(c) {
         const novo = await repoBase.salvarConvenio(c);
         marcou();

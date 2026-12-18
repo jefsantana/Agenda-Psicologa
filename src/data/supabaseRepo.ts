@@ -212,6 +212,11 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       const r3 = await sb.from('pacientes').delete().eq('id', id);
       falhou(r3.error);
     },
+    async excluirAtendimento(id) {
+      // Leva junto o valor (lancamentos) e a ligação de dia mudado (remarcacoes).
+      const { error } = await sb.from('atendimentos').delete().eq('id', id);
+      falhou(error);
+    },
     async listarConvenios() {
       const { data, error } = await sb.from('convenios').select('id, nome, ativo, valor_sessao, prazo_repasse_dias').order('nome');
       falhou(error);
