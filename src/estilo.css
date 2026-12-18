@@ -102,7 +102,7 @@ button.card { font: inherit; }
 .pill.cinza { color: var(--texto-2); background: #EBEBEB; }
 .txt-ok { color: var(--verde); } .txt-roxo { color: var(--roxo); } .txt-erro { color: var(--vermelho); } .txt-cinza { color: var(--cinza); }
 
-.dois { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+.dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tres { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
 .quatro { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
 
@@ -145,11 +145,6 @@ button.card { font: inherit; }
   font-size: 16px; font-weight: 600; color: var(--texto); width: 100%; min-width: 0;
   box-shadow: inset 0 2px 4px rgba(0,0,0,.06);
 }
-.campo input[type='date'], .campo input[type='time'] {
-  /* No iPhone o campo de data/hora tem largura própria e passa da tela. */
-  -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left;
-}
-.campo input::-webkit-date-and-time-value { text-align: left; }
 .campo input:focus, .campo select:focus { outline: 2px solid var(--roxo); outline-offset: 0; border-color: var(--roxo); }
 .busca { height: 48px; border-radius: 14px; border: 1px solid var(--borda); background: #fff; padding: 0 14px; font-size: 16px; width: 100%; box-shadow: inset 0 2px 4px rgba(0,0,0,.06); }
 .nota { font-size: 14px; color: var(--cinza); background: rgba(255,255,255,.7); border-radius: 12px; padding: 10px 12px; }
@@ -239,7 +234,7 @@ button.card { font: inherit; }
 /* Título que abre e fecha uma lista */
 .abre { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 4px; background: none; border: 0; font: inherit; font-size: 15px; font-weight: 600; color: var(--cinza); text-align: left; }
 /* Mais dias na tela Lançar: dia, horário e botão de tirar na mesma linha. */
-.outro-dia { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 48px; gap: 8px; align-items: end; }
+.outro-dia { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 8px; align-items: end; }
 .outro-dia .redondo { width: 48px; height: 48px; font-size: 22px; }
 .detalhe.txt-erro { color: #8C2F1E; }
 /* Lançar passo a passo: uma pergunta por vez, botões grandes. */
