@@ -160,8 +160,7 @@ function Linha({ h, children, onToque }: { h: number; children: ReactNode; onToq
   return (
     <>
       <button type="button" className="grade-hora" aria-label={`Lançar ou marcar às ${pad(h)}:00`} onClick={onToque}>
-        <span>{pad(h)}:00</span>
-        <i>+</i>
+        {pad(h)}:00
       </button>
       {children}
     </>
