@@ -190,6 +190,12 @@ export function criarDemoRepo(): Repo {
         .sort((x, y) => x.inicio.localeCompare(y.inicio))
         .map((a) => ({ ...a, lancamento: b.lancamentos.find((l) => l.atendimento_id === a.id) ?? null }));
     },
+    async registrarRemarcacao(r) {
+      const b = carregar();
+      const x = b.atendimentos.find((y) => y.id === r.de);
+      if (x) x.remarcadaPara = r.paraInicio;
+      gravar(b);
+    },
     async salvarAtendimento(a) {
       const b = carregar();
       let id = a.id;

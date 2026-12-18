@@ -9,6 +9,12 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function remarcadaPara(r: unknown): string | null {
+  const lista = (Array.isArray(r) ? r : r ? [r] : []) as { para_inicio: string; criado_em?: string }[];
+  if (!lista.length) return null;
+  return [...lista].sort((a, b) => (b.criado_em ?? '').localeCompare(a.criado_em ?? ''))[0].para_inicio;
+}
+
 function normalizar(row: Record<string, unknown>): Atendimento {
   const l = row.lancamentos as unknown;
   const lanc = (Array.isArray(l) ? l[0] : l) as Lancamento | null | undefined;
@@ -22,7 +28,8 @@ function normalizar(row: Record<string, unknown>): Atendimento {
     valor: num(row.valor),
     convenio_id: (row.convenio_id as string | null) ?? null,
     created_at: row.created_at as string,
-    lancamento: lanc ? { ...lanc, valor: num(lanc.valor) ?? 0 } : null
+    lancamento: lanc ? { ...lanc, valor: num(lanc.valor) ?? 0 } : null,
+    remarcadaPara: remarcadaPara(row.remarcacoes)
   };
 }
 
@@ -226,16 +233,16 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
     },
     async listarAtendimentos(de, ate) {
       const todos: Atendimento[] = [];
+      const base = 'id, paciente_id, convenio_id, inicio, fim, tipo, status, valor, created_at, lancamentos(id, atendimento_id, valor, vencimento, pago_em, forma)';
+      const comRemarcacao = base + ', remarcacoes!remarcacoes_de_atendimento_fkey(para_inicio, criado_em)';
+      const buscar = (campos: string, pag: number) =>
+        sb.from('atendimentos').select(campos).gte('inicio', de).lt('inicio', ate).order('inicio').range(pag * PAGINA, pag * PAGINA + PAGINA - 1);
       for (let pag = 0; ; pag++) {
-        const { data, error } = await sb
-          .from('atendimentos')
-          .select('id, paciente_id, convenio_id, inicio, fim, tipo, status, valor, created_at, lancamentos(id, atendimento_id, valor, vencimento, pago_em, forma)')
-          .gte('inicio', de)
-          .lt('inicio', ate)
-          .order('inicio')
-          .range(pag * PAGINA, pag * PAGINA + PAGINA - 1);
+        let { data, error } = await buscar(comRemarcacao, pag);
+        // Se o histórico de reagendamentos não puder ser lido, a agenda abre mesmo assim, sem ele.
+        if (error) ({ data, error } = await buscar(base, pag));
         falhou(error);
-        const linhas = (data ?? []) as Record<string, unknown>[];
+        const linhas = (data ?? []) as unknown as Record<string, unknown>[];
         todos.push(...linhas.map(normalizar));
         if (linhas.length < PAGINA) break;
       }
@@ -254,6 +261,12 @@ export function criarSupabaseRepo(url: string, chave: string): Repo {
       });
       falhou(error);
       return data as string;
+    },
+    async registrarRemarcacao(r) {
+      const { error } = await sb
+        .from('remarcacoes')
+        .insert({ de_atendimento: r.de, para_atendimento: r.para, de_inicio: r.deInicio, para_inicio: r.paraInicio });
+      falhou(error);
     },
     async marcarPagamento(atendimentoId, pagoEm, forma) {
       const { error } = await sb

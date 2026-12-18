@@ -3,15 +3,20 @@ import { Link, Menu, Pill } from '../comum';
 import { IcMais } from '../icones';
 import { ir } from '../rotas';
 import { LigarAvisos } from '../avisos';
-import { desfazer, lancarRapido, useDados } from '../store';
+import { desfazer, lancarRapido, mudarHorario, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, dataLonga, diaISO, diaMes, etiqueta, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { brl, dataGrupo, dataLonga, deDiaISO, diaISO, diaMes, etiqueta, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
 
 export function Hoje({ nome }: { nome: string }) {
-  const { atendimentos, paciente, convenio, cobrancas, pacoteDe, totalAReceber, repo, recarregar, carregando } = useDados();
+  const { atendimentos, paciente, convenio, cobrancas, pacoteDe, totalAReceber, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<string | null>(null);
+  // Mudar o dia ali mesmo, no cartão da sessão.
+  const [mudando, setMudando] = useState<string | null>(null);
+  const [nDia, setNDia] = useState('');
+  const [nHora, setNHora] = useState('');
+  const [aviso, setAviso] = useState<string | null>(null);
   const agora = new Date();
 
   const doDia = useMemo(() => atendimentos.filter((a) => mesmoDia(new Date(a.inicio), agora)), [atendimentos]); // eslint-disable-line
@@ -41,6 +46,30 @@ export function Hoje({ nome }: { nome: string }) {
     ...(faltas ? [[faltas, faltas === 1 ? 'falta' : 'faltas'] as [number, string]] : []),
     ...(reag + desm ? [[reag + desm, 'remarcou ou desmarcou'] as [number, string]] : [])
   ];
+
+  function abrirMudanca(a: Atendimento) {
+    setErro(null);
+    setAviso(null);
+    setMudando(a.id);
+    setNDia(diaISO(new Date(a.inicio)));
+    setNHora(hora(a.inicio));
+  }
+
+  async function salvarMudanca(a: Atendimento) {
+    setErro(null);
+    if (!/^\d{2}:\d{2}$/.test(nHora)) return setErro('Escolha o horário.');
+    setOcupado(true);
+    try {
+      await mudarHorario(repo, a, nDia, nHora);
+      await recarregar();
+      setMudando(null);
+      setAviso(`Sessão de ${primeiroNome(paciente(a.paciente_id)?.nome ?? 'Cliente')} mudou para ${dataGrupo(deDiaISO(nDia))} às ${nHora}.`);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
+    } finally {
+      setOcupado(false);
+    }
+  }
 
   async function rapido(a: Atendimento) {
     const v = valorDaSessao(a.paciente_id);
@@ -126,6 +155,7 @@ export function Hoje({ nome }: { nome: string }) {
         })}
 
         {erro && <p className="erro-msg">{erro}</p>}
+        {aviso && <p className="nota" role="status">✓ {aviso}</p>}
         {carregando && <div className="vazio">Carregando…</div>}
 
         <section className="coluna" style={{ gap: 6 }}>
@@ -151,7 +181,38 @@ export function Hoje({ nome }: { nome: string }) {
                     </span>
                     {lancada && <Pill tom={et.tom}>{et.texto}</Pill>}
                   </div>
-                  {!lancada ? (
+                  {!lancada && mudando === a.id ? (
+                    (() => {
+                      const mudou = nDia !== diaISO(new Date(a.inicio)) || nHora !== hora(a.inicio);
+                      const choque = mudou && /^\d{2}:\d{2}$/.test(nHora) ? quemEstaNoHorario(nDia, nHora, a.id) : null;
+                      return (
+                        <div className="mudar-inline">
+                          <strong>Novo dia e horário</strong>
+                          <div className="dois" style={{ gap: 10 }}>
+                            <label className="campo">
+                              Dia
+                              <input type="date" value={nDia} onChange={(e) => e.target.value && setNDia(e.target.value)} />
+                            </label>
+                            <label className="campo">
+                              Horário
+                              <input type="time" value={nHora} onChange={(e) => setNHora(e.target.value)} />
+                            </label>
+                          </div>
+                          {choque && (
+                            <p className="detalhe txt-erro" style={{ margin: 0 }}>
+                              {choque.pacienteId === a.paciente_id ? `${primeiroNome(nomeP)} já tem sessão nesse horário.` : `${choque.nome} já está das ${choque.hora} às ${choque.ate}. Escolha outro horário.`}
+                            </p>
+                          )}
+                          <button type="button" className="btn prim press" disabled={ocupado || !mudou || !!choque} onClick={() => salvarMudanca(a)}>
+                            Salvar
+                          </button>
+                          <button type="button" className="btn link" onClick={() => setMudando(null)}>
+                            Voltar sem mudar
+                          </button>
+                        </div>
+                      );
+                    })()
+                  ) : !lancada ? (
                     <>
                       {aindaVai ? (
                         <p className="detalhe" style={{ margin: '4px 0 0' }}>Atendido e Faltou aparecem perto do horário.</p>
@@ -166,7 +227,7 @@ export function Hoje({ nome }: { nome: string }) {
                             Faltou
                           </button>
                         )}
-                        <button type="button" className="btn claro press txt-roxo" onClick={() => ir(`lancar?at=${a.id}&r=reag`)}>
+                        <button type="button" className="btn claro press txt-roxo" onClick={() => abrirMudanca(a)}>
                           Mudou o dia
                         </button>
                         <button type="button" className="btn claro press" onClick={() => ir(`lancar?at=${a.id}&r=desm`)}>

@@ -296,7 +296,9 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
         if (!l.novoDia || !l.novaHora) throw new Error('Escolha a nova data e o novo horário.');
         await salvar(id0, 'remarcar', null);
         const ni = juntarDataHora(l.novoDia, l.novaHora);
-        await salvar(null, 'agendado', null, ni.toISOString(), new Date(ni.getTime() + DURACAO_MIN * 60000).toISOString());
+        const novo = await salvar(null, 'agendado', null, ni.toISOString(), new Date(ni.getTime() + DURACAO_MIN * 60000).toISOString());
+        // Guarda de onde para onde, para o histórico. Se falhar, a mudança já está feita.
+        if (id0) await repo.registrarRemarcacao?.({ de: id0, para: novo, deInicio: base.inicio, paraInicio: ni.toISOString() }).catch(() => undefined);
         return;
       }
       case 'desm':
@@ -306,12 +308,22 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
   }
 }
 
-/** Muda o dia e o horário de uma sessão marcada (ainda não lançada), na própria sessão. */
+/** Muda o dia e o horário de uma sessão marcada (ainda não lançada). A antiga fica como "Mudou o dia" no histórico. */
 export async function mudarHorario(repo: Repo, a: Atendimento, dia: string, h: string): Promise<void> {
-  const ini = juntarDataHora(dia, h);
-  await repo.checarHorarios?.([{ inicio: ini, ignorar: a.id }]);
-  const fim = new Date(ini.getTime() + DURACAO_MIN * 60000);
-  await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: ini.toISOString(), fim: fim.toISOString(), tipo: a.tipo, status: a.status, valor: a.valor, convenio_id: a.convenio_id });
+  const antes = new Date(a.inicio);
+  await lancar(repo, {
+    atendimento: a,
+    pacienteId: a.paciente_id,
+    convenioId: a.convenio_id,
+    dia: diaISO(antes),
+    hora: hora(a.inicio),
+    valor: null,
+    resultado: 'reag',
+    cobrarFalta: false,
+    novoDia: dia,
+    novaHora: h,
+    outrosDias: []
+  });
 }
 
 /** Botões rápidos da tela Hoje. */

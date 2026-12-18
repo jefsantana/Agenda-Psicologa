@@ -229,6 +229,7 @@ export function etiqueta(a: Atendimento, proxima?: Atendimento | null, pc?: NoPa
       if (emAndamento) return { texto: `Faltou · ${pc.pos} de ${TAMANHO_PACOTE}`, tom: 'erro' };
       return { texto: 'Faltou · cobrar', tom: 'erro' };
     case 'remarcar':
+      if (a.remarcadaPara) return { texto: `Mudou para ${diaMes(a.remarcadaPara)} às ${hora(a.remarcadaPara)}`, tom: 'roxo' };
       return { texto: proxima ? `Mudou para ${diaMes(proxima.inicio)}` : 'Mudou o dia', tom: 'roxo' };
     case 'cancelado':
       return { texto: 'Cancelou', tom: 'cinza' };

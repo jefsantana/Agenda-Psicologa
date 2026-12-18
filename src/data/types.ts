@@ -48,6 +48,8 @@ export interface Atendimento {
   convenio_id: string | null;
   created_at: string;
   lancamento: Lancamento | null;
+  /** Se a sessão foi reagendada: o novo dia e horário (ISO). */
+  remarcadaPara?: string | null;
 }
 
 export interface SalvarAtendimento {
@@ -95,6 +97,8 @@ export interface Repo {
   salvarAtendimento(a: SalvarAtendimento): Promise<string>;
   /** Confere no banco se os horários estão livres. Dá erro dizendo quem já está lá. */
   checarHorarios?(horarios: { inicio: Date; ignorar?: string | null }[]): Promise<void>;
+  /** Guarda de onde para onde a sessão foi reagendada (aparece no histórico da cliente). */
+  registrarRemarcacao?(r: { de: string; para: string; deInicio: string; paraInicio: string }): Promise<void>;
   marcarPagamento(atendimentoId: string, pagoEm: string | null, forma: string | null): Promise<void>;
   /** Chave pública para ligar os avisos no celular. */
   chaveAvisos?(): Promise<string | null>;

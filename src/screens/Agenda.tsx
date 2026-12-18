@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Menu, Voltar } from '../comum';
 import type { Atendimento } from '../data/types';
 import { IcDir, IcEsq } from '../icones';
@@ -12,10 +12,9 @@ import { deDiaISO, diaISO, hora, inicioDoDia, mesmoDia, nomeMes, pad, primeiroNo
  */
 
 const SIGLAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-// O dia inteiro, de 0h a 23h. A grade abre já nas 8h (ou na primeira sessão, se for mais cedo).
-const HORA_INI = 0;
-const HORA_FIM = 23;
-const HORA_ABRIR = 8;
+// Das 7h às 21h; abre mais linhas só se tiver sessão fora disso.
+const HORA_INI = 7;
+const HORA_FIM = 21;
 
 function segundaDe(d: Date): Date {
   const i = inicioDoDia(d);
@@ -55,17 +54,18 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
     if (!fimDeSemana || daSemana.some((a) => mesmoDia(new Date(a.inicio), d))) dias.push(d);
   }
 
-  // Todas as horas do dia.
+  let hIni = HORA_INI;
+  let hFim = HORA_FIM;
+  daSemana.forEach((a) => {
+    const h = new Date(a.inicio).getHours();
+    hIni = Math.min(hIni, h);
+    hFim = Math.max(hFim, h);
+  });
   const horas: number[] = [];
-  for (let h = HORA_INI; h <= HORA_FIM; h++) horas.push(h);
+  for (let h = hIni; h <= hFim; h++) horas.push(h);
 
-  // Ao abrir (e ao trocar de semana), começa nas 8h, ou na primeira sessão da semana se for mais cedo.
-  const gradeRef = useRef<HTMLDivElement>(null);
-  const abrirEm = Math.min(HORA_ABRIR, ...daSemana.map((a) => new Date(a.inicio).getHours()));
-  useEffect(() => {
-    const alvo = gradeRef.current?.querySelector<HTMLElement>(`[data-hora="${abrirEm}"]`);
-    alvo?.scrollIntoView({ block: 'start' });
-  }, [seg.getTime()]); // eslint-disable-line
+  // Tocar no horário (coluna da esquerda) lança ou marca nesse horário: hoje, se hoje está na semana; senão, o primeiro dia mostrado.
+  const diaDoHorario = dias.find((d) => mesmoDia(d, hoje)) ?? dias[0] ?? seg;
 
   const celula = (d: Date, h: number) => daSemana.filter((a) => mesmoDia(new Date(a.inicio), d) && new Date(a.inicio).getHours() === h);
 
@@ -103,7 +103,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
           </button>
         )}
 
-        <div className="grade" ref={gradeRef} style={{ gridTemplateColumns: `46px repeat(${dias.length}, 1fr)` }}>
+        <div className="grade" style={{ gridTemplateColumns: `46px repeat(${dias.length}, 1fr)` }}>
           <div className="grade-cab hora-cab">HORA</div>
           {dias.map((d) => (
             <div key={diaISO(d)} className={'grade-cab' + (mesmoDia(d, hoje) ? ' hoje' : '')}>
@@ -113,7 +113,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
           ))}
 
           {horas.map((h) => (
-            <Linha key={h} h={h}>
+            <Linha key={h} h={h} onToque={() => ir(`lancar?dia=${diaISO(diaDoHorario)}&hora=${pad(h)}:00`)}>
               {dias.map((d) => {
                 const lista = celula(d, h);
                 const hh = `${pad(h)}:00`;
@@ -156,10 +156,13 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
   );
 }
 
-function Linha({ h, children }: { h: number; children: ReactNode }) {
+function Linha({ h, children, onToque }: { h: number; children: ReactNode; onToque: () => void }) {
   return (
     <>
-      <div className="grade-hora" data-hora={h}>{pad(h)}:00</div>
+      <button type="button" className="grade-hora" aria-label={`Lançar ou marcar às ${pad(h)}:00`} onClick={onToque}>
+        <span>{pad(h)}:00</span>
+        <i>+</i>
+      </button>
       {children}
     </>
   );
