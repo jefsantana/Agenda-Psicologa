@@ -55,7 +55,7 @@ export function NovaCliente({
   const ocupadoPor = dias.map((d, i) => {
     const quem = quemEstaNoHorario(d.dia, d.hora);
     if (quem) return `${quem.nome} já está das ${quem.hora} às ${quem.ate}. Escolha outro horário.`;
-    if (dias.some((x, j) => j < i && seEncostam(x, d))) return 'Esse horário encosta em outro da lista. Cada sessão tem 1 hora.';
+    if (dias.some((x, j) => j < i && seEncostam(x, d))) return 'Esse horário encosta em outro da lista. Cada sessão tem 45 minutos.';
     return null;
   });
   const temChoque = agenda && ocupadoPor.some(Boolean);

@@ -182,7 +182,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
   const ocupadoPor = linhasQuando.map((l, i) => {
     const quem = quemEstaNoHorario(l.dia, l.hora, l.ignorar);
     if (quem) return quem.pacienteId === pacienteId ? `${nome} já tem sessão nesse horário.` : `${quem.nome} já está das ${quem.hora} às ${quem.ate}. Escolha outro horário.`;
-    if (linhasQuando.some((x, j) => j < i && seEncostam(x, l))) return 'Esse horário encosta em outro da lista. Cada sessão tem 1 hora.';
+    if (linhasQuando.some((x, j) => j < i && seEncostam(x, l))) return 'Esse horário encosta em outro da lista. Cada sessão tem 45 minutos.';
     return null;
   });
   const temChoque = ocupadoPor.some(Boolean);

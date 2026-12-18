@@ -5,7 +5,7 @@ import { ir } from '../rotas';
 import { LigarAvisos } from '../avisos';
 import { desfazer, lancarRapido, mudarHorario, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, dataGrupo, dataLonga, deDiaISO, diaISO, diaMes, etiqueta, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { brl, dataGrupo, dataLonga, deDiaISO, diaISO, diaMes, etiqueta, fimDe, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
 
 export function Hoje({ nome }: { nome: string }) {
   const { atendimentos, paciente, convenio, cobrancas, pacoteDe, totalAReceber, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
@@ -30,7 +30,7 @@ export function Hoje({ nome }: { nome: string }) {
   // A sessão em foco: a próxima ainda não lançada (ou a que acabou de ser lançada, para poder desfazer).
   const foco: Atendimento | undefined =
     doDia.find((a) => a.id === ultimo) ??
-    doDia.find((a) => pendente(a) && new Date(a.fim).getTime() + 30 * 60000 > agora.getTime()) ??
+    doDia.find((a) => pendente(a) && fimDe(a).getTime() + 30 * 60000 > agora.getTime()) ??
     [...doDia].reverse().find(pendente);
 
   const faltas = doDia.filter((a) => a.status === 'falta').length;
@@ -39,7 +39,7 @@ export function Hoje({ nome }: { nome: string }) {
   const atendidas = doDia.filter((a) => a.status === 'realizado').length;
   const aAtender = doDia.filter(pendente).length;
   // Sessão que já terminou e ainda não foi lançada.
-  const semLancar = (a: (typeof doDia)[number]) => pendente(a) && new Date(a.fim).getTime() < agora.getTime();
+  const semLancar = (a: (typeof doDia)[number]) => pendente(a) && fimDe(a).getTime() < agora.getTime();
   const numeros: [number, string][] = [
     [atendidas, atendidas === 1 ? 'atendida' : 'atendidas'],
     [aAtender, 'a atender'],
@@ -166,7 +166,7 @@ export function Hoje({ nome }: { nome: string }) {
             if (foco && a.id === foco.id) {
               const v = valorDaSessao(a.paciente_id);
               const t0 = new Date(a.inicio).getTime() - 15 * 60000;
-              const eAgora = agora.getTime() >= t0 && agora.getTime() <= new Date(a.fim).getTime();
+              const eAgora = agora.getTime() >= t0 && agora.getTime() <= fimDe(a).getTime();
               const lancada = !pendente(a);
               const aindaVai = !lancada && agora.getTime() < t0;
               return (

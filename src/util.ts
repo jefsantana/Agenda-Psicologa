@@ -1,7 +1,10 @@
 import type { Atendimento, Paciente } from './data/types';
 
-/** Cada sessão ocupa 1 hora inteira na agenda. */
-export const DURACAO_MIN = 60;
+/** Cada sessão dura 45 minutos na agenda (a pedido do Jef, 18/12). */
+export const DURACAO_MIN = 45;
+
+/** Fim da sessão: início + DURACAO_MIN (as antigas salvas com 1 hora também valem 45 min). */
+export const fimDe = (a: { inicio: string }) => new Date(new Date(a.inicio).getTime() + DURACAO_MIN * 60000);
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const DIAS_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados'];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -50,7 +53,7 @@ export interface Horario {
 export function choqueDeHorario(todas: Atendimento[], h: Horario): Atendimento | undefined {
   const ini = h.inicio.getTime();
   const fim = ini + DURACAO_MIN * 60000;
-  // A hora inteira de cada sessão conta, mesmo nas antigas salvas com 50 minutos.
+  // Conta só o início salvo: cada sessão ocupa DURACAO_MIN, mesmo as antigas salvas com outro fim.
   return todas.find((a) => {
     if (a.id === h.ignorar || !ocupaHorario(a)) return false;
     const aIni = new Date(a.inicio).getTime();
@@ -58,7 +61,7 @@ export function choqueDeHorario(todas: Atendimento[], h: Horario): Atendimento |
   });
 }
 
-/** Dois horários (dia + hora) a menos de 1 hora um do outro. */
+/** Dois horários (dia + hora) a menos de DURACAO_MIN um do outro. */
 export function seEncostam(a: { dia: string; hora: string }, b: { dia: string; hora: string }): boolean {
   if (!/^\d{2}:\d{2}$/.test(a.hora) || !/^\d{2}:\d{2}$/.test(b.hora)) return false;
   return Math.abs(juntarDataHora(a.dia, a.hora).getTime() - juntarDataHora(b.dia, b.hora).getTime()) < DURACAO_MIN * 60000;

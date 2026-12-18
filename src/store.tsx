@@ -101,7 +101,7 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
         if (!horarios.length) return;
         const datas = horarios.map((h) => h.inicio);
         const rep = repetidoNaLista(datas);
-        if (rep >= 0) throw new Error(`${cap(quando(datas[rep]))} fica a menos de 1 hora de outro horário da lista. Troque um deles.`);
+        if (rep >= 0) throw new Error(`${cap(quando(datas[rep]))} fica a menos de 45 minutos de outro horário da lista. Troque um deles.`);
         // Busca de novo no banco, para pegar o que foi marcado em outro aparelho.
         const min = Math.min(...datas.map((d) => d.getTime())) - DURACAO_MIN * 60000;
         const max = Math.max(...datas.map((d) => d.getTime())) + DURACAO_MIN * 60000;

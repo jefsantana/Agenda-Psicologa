@@ -1,4 +1,5 @@
 import type { Atendimento, Convenio, Lancamento, Paciente, Repo } from './types';
+import { DURACAO_MIN } from '../util';
 
 // Modo demonstração: dados FICTÍCIOS guardados só neste aparelho.
 // Serve para ver o app sem banco. Nenhum dado real fica aqui.
@@ -43,7 +44,7 @@ function semear(): Banco {
     for (let k = 0; d.getTime() < hoje.getTime() + 28 * 864e5; k++, d.setDate(d.getDate() + f.passo)) {
       const ini = new Date(d);
       ini.setHours(Math.floor(f.hora), (f.hora % 1) * 60, 0, 0);
-      const fim = new Date(ini.getTime() + 50 * 60000);
+      const fim = new Date(ini.getTime() + DURACAO_MIN * 60000);
       const passado = ini.getTime() < hoje.getTime();
       let status: Atendimento['status'] = passado ? 'realizado' : 'agendado';
       if (passado && (k + i) % 9 === 4) status = 'falta';

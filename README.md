@@ -53,10 +53,10 @@ sessões fecha e mostra o que falta receber. Instala como app no Android e no iP
 ## O que ele faz
 
 - **Agenda da semana** em grade, como a folha de papel: um toque no horário vazio marca a sessão.
-- **Lançar em poucos toques:** Atendido, Faltou, Mudou o dia ou Cancelou. Na falta, ela escolhe se cobra.
+- **Lançar em poucos toques:** Atendido, Faltou ou Mudou o dia. Na falta, ela escolhe se cobra.
 - **Pacote de 4 sessões** para particular: o app avisa quando fecha e o valor vai para Receber.
 - **Convênio** cobrado sessão a sessão, com o valor de cada convênio.
-- **Trava de horário:** cada sessão dura 1 hora e o app não deixa marcar duas pessoas na mesma hora.
+- **Trava de horário:** cada sessão dura 45 minutos e o app não deixa marcar outra pessoa dentro desse tempo.
 - **Resumo do mês** separado em particular e cada convênio, com o total.
 - **Avisos no celular:** sessão chegando, agenda do dia, pacote fechado e sessão sem lançar.
 
@@ -71,9 +71,9 @@ sessões fecha e mostra o que falta receber. Instala como app no Android e no iP
 
 ### Regras
 
-- Cada sessão dura 1 hora. O app e o banco não deixam marcar duas pessoas no
-  mesmo horário (regra `atendimentos_sem_conflito`, com `fim_da_sessao()`).
-  Falta, cancelamento e dia mudado liberam o horário.
+- Cada sessão dura 45 minutos. O app e o banco não deixam marcar outra pessoa
+  dentro desse tempo (regra `atendimentos_sem_conflito`, com `fim_da_sessao()`).
+  Falta e dia mudado liberam o horário.
 - Particular: pacote de 4 sessões. Recebe depois da 4ª. Falta cobrada conta no
   pacote; falta sem cobrança não conta.
 - Convênio: cobra sessão a sessão, com o valor cadastrado do convênio.
