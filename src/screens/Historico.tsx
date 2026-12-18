@@ -78,6 +78,11 @@ export function Historico({ id }: { id: string }) {
         <div className="aviso-arquivada" role="status">
           <strong>Cliente arquivada</strong>
           <span className="detalhe">Não aparece na lista principal nem no Lançar. O histórico continua aqui.</span>
+          {futuras.length > 0 && (
+            <span className="detalhe txt-erro">
+              {p.nome.split(' ')[0]} ainda tem {futuras.length} {futuras.length === 1 ? 'sessão marcada' : 'sessões marcadas'} na agenda. Se não vem mais, apague ou mude cada uma.
+            </span>
+          )}
           <button type="button" className="btn prim press" disabled={arquivando} onClick={() => arquivar(false)}>
             Desarquivar
           </button>

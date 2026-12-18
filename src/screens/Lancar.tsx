@@ -31,12 +31,15 @@ type Tipo = 'presencial' | 'online';
 /** Presencial ou online: dois botões lado a lado. */
 function TipoEscolha({ valor, mudar, desligado }: { valor: Tipo; mudar: (t: Tipo) => void; desligado?: boolean }) {
   return (
-    <div className="dois" style={{ gap: 8 }} role="group" aria-label="Presencial ou online">
-      {(['presencial', 'online'] as const).map((t) => (
-        <button key={t} type="button" className={'chip press' + (valor === t ? ' on' : '')} aria-pressed={valor === t} disabled={desligado} onClick={() => mudar(t)}>
-          {t === 'presencial' ? 'Presencial' : 'Online'}
-        </button>
-      ))}
+    <div className="coluna" style={{ gap: 6 }}>
+      <span className="rotulo" style={{ margin: 0 }}>A sessão vai ser</span>
+      <div className="dois" style={{ gap: 8 }} role="group" aria-label="Presencial ou online">
+        {(['presencial', 'online'] as const).map((t) => (
+          <button key={t} type="button" className={'chip press' + (valor === t ? ' on' : '')} aria-pressed={valor === t} disabled={desligado} onClick={() => mudar(t)}>
+            {t === 'presencial' ? 'Presencial' : 'Online'}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -265,7 +268,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
         falta: cobrar ? `Falta de ${nome}, cobrada.` : `Falta de ${nome}, sem cobrança.`,
         desm: `Sessão de ${nome} cancelada.`,
         reag: `Sessão de ${nome} mudou para ${quandoTxt(novoDia, novaHora)}.`,
-        agendar: todos.length > 1 ? `${todos.length} sessões de ${nome} marcadas.` : `Sessão de ${nome} marcada para ${quandoTxt(novoDia, novaHora)}.`
+        agendar: (todos.length > 1 ? `${todos.length} sessões de ${nome} marcadas` : `Sessão de ${nome} marcada para ${quandoTxt(novoDia, novaHora)}`) + (tipoS === 'online' ? ', online.' : '.')
       };
       if (todos.length > 1 && res === 'reag') textos.reag += ` E mais ${todos.length - 1} marcadas.`;
       setFeito({ res, texto: textos[res], ultimo });
