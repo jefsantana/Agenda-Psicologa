@@ -127,7 +127,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
           </button>
         )}
 
-        <div className="grade" style={{ gridTemplateColumns: `46px repeat(${dias.length}, 1fr)` }}>
+        <div className="grade" style={{ gridTemplateColumns: `46px repeat(${dias.length}, minmax(0,1fr))` }}>
           <div className="grade-cab hora-cab">HORA</div>
           {dias.map((d) => (
             <div key={diaISO(d)} className={'grade-cab' + (mesmoDia(d, hoje) ? ' hoje' : '')}>
@@ -176,8 +176,9 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
           <h2 className="rotulo" style={{ margin: 0 }}>Horários livres</h2>
           <div className="livres-dias">
             {dias.map((d) => (
-              <button key={diaISO(d)} type="button" className={'chip press' + (mesmoDia(d, diaLivre) ? ' on' : '')} onClick={() => setLivreSel(diaISO(d))}>
-                {SIGLAS[d.getDay()].toLowerCase()} {d.getDate()}
+              <button key={diaISO(d)} type="button" className={'chip press' + (mesmoDia(d, diaLivre) ? ' on' : '')} aria-label={`Horários livres de ${SIGLAS[d.getDay()].toLowerCase()} ${d.getDate()}`} onClick={() => setLivreSel(diaISO(d))}>
+                <small>{SIGLAS[d.getDay()]}</small>
+                <b>{d.getDate()}</b>
               </button>
             ))}
           </div>
@@ -198,7 +199,10 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
         </section>
 
         <p className="grade-legenda">
-          <i className="marcada" /> Marcada <i className="ok" /> Atendida <i className="falta" /> Faltou <i className="atrasada" /> Lançamento atrasado
+          <span><i className="marcada" /> Marcada</span>
+          <span><i className="ok" /> Atendida</span>
+          <span><i className="falta" /> Faltou</span>
+          <span><i className="atrasada" /> Lançamento atrasado</span>
         </p>
         <div style={{ height: 70 }} />
       </main>
