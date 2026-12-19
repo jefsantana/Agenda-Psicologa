@@ -159,9 +159,8 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
                       return (
                         <button key={a.id} type="button" className={'grade-sessao ' + tom(a)} onClick={() => ir(`lancar?at=${a.id}`)}>
                           {primeiroNome(p?.nome ?? 'Cliente')}
-                          {(!hr.endsWith(':00') || a.tipo === 'online') && (
-                            <small>{[!hr.endsWith(':00') ? hr : '', a.tipo === 'online' ? 'online' : ''].filter(Boolean).join(' · ')}</small>
-                          )}
+                          {!hr.endsWith(':00') && <small>{hr}</small>}
+                          {a.tipo === 'online' && <small>online</small>}
                         </button>
                       );
                     })}
