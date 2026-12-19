@@ -127,7 +127,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
           </button>
         )}
 
-        <div className="grade" style={{ gridTemplateColumns: `46px repeat(${dias.length}, minmax(0,1fr))` }}>
+        <div className="grade" style={{ gridTemplateColumns: `var(--col-hora) repeat(${dias.length}, minmax(0,1fr))` }}>
           <div className="grade-cab hora-cab">HORA</div>
           {dias.map((d) => (
             <div key={diaISO(d)} className={'grade-cab' + (mesmoDia(d, hoje) ? ' hoje' : '')}>
