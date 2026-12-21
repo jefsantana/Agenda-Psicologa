@@ -36,7 +36,7 @@ export function Historico({ id }: { id: string }) {
   const aberto = !conv ? cobrancas.find((c) => c.paciente_id === id && c.tipo === 'pacote' && !c.fechada) : undefined;
   const fechadoSemPagar = !conv && !aberto?.sessoes.length && cobrancas.some((c) => c.paciente_id === id && c.tipo === 'pacote' && c.fechada && !c.paga);
   const tipoTxt = conv
-    ? (/^conv[êe]nio/i.test(conv.nome) ? conv.nome : `Convênio ${conv.nome}`)
+    ? (/^conv[êe]nio/i.test(conv.nome) ? conv.nome : `Convênio ${conv.nome}`) + (conv.valor_sessao != null ? ` · ${brl(conv.valor_sessao)} por sessão` : '')
     : fechadoSemPagar
       ? `Particular · fez as ${TAMANHO_PACOTE} sessões do pacote`
       : `Particular · ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões feitas`;

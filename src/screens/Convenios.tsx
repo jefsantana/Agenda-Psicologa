@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Voltar } from '../comum';
-import type { Convenio } from '../data/types';
+import type { Atendimento, Convenio } from '../data/types';
 import { IcMais } from '../icones';
 import { useDados } from '../store';
-import { brl, lerValor, valorCampo } from '../util';
+import { brl, dataGrupo, lerValor, valorCampo } from '../util';
 
 function numero(txt: string): number | null {
   const t = txt.trim();
@@ -13,13 +13,15 @@ function numero(txt: string): number | null {
 }
 
 function Folha({ editar, fechar }: { editar?: Convenio; fechar: () => void }) {
-  const { repo, recarregar, pacientes } = useDados();
+  const { repo, recarregar, pacientes, atendimentos } = useDados();
   const [nome, setNome] = useState(editar?.nome ?? '');
   const [valor, setValor] = useState(valorCampo(editar?.valor_sessao));
   const [prazo, setPrazo] = useState(editar?.prazo_repasse_dias != null ? String(editar.prazo_repasse_dias) : '30');
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
+  // Depois de mudar o valor: sessões já lançadas e ainda a receber com outro valor.
+  const [aReceber, setAReceber] = useState<{ valor: number; sessoes: Atendimento[] } | null>(null);
   const usam = editar ? pacientes.filter((p) => p.convenio_id === editar.id).length : 0;
 
   async function salvar() {
@@ -33,9 +35,35 @@ function Folha({ editar, fechar }: { editar?: Convenio; fechar: () => void }) {
     try {
       await repo.salvarConvenio({ id: editar?.id, nome: nome.trim(), valor_sessao: v, prazo_repasse_dias: d });
       await recarregar();
+      // Sessões pagas nunca mudam. As lançadas e ainda a receber, ela escolhe.
+      const outras =
+        editar && v !== null && v !== editar.valor_sessao
+          ? atendimentos.filter((a) => a.convenio_id === editar.id && a.lancamento && !a.lancamento.pago_em && a.lancamento.valor !== v)
+          : [];
+      if (outras.length) {
+        setAReceber({ valor: v as number, sessoes: outras });
+        setSalvando(false);
+        return;
+      }
       fechar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
+      setSalvando(false);
+    }
+  }
+
+  async function atualizarAReceber() {
+    if (!aReceber) return;
+    setSalvando(true);
+    setErro(null);
+    try {
+      for (const a of aReceber.sessoes) {
+        await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: a.status, valor: aReceber.valor, convenio_id: a.convenio_id });
+      }
+      await recarregar();
+      fechar();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não consegui atualizar as sessões.');
       setSalvando(false);
     }
   }
@@ -56,7 +84,29 @@ function Folha({ editar, fechar }: { editar?: Convenio; fechar: () => void }) {
   return (
     <div className="folha-fundo" onClick={fechar}>
       <div className="folha" role="dialog" aria-modal="true" aria-label={editar ? 'Editar convênio' : 'Novo convênio'} onClick={(e) => e.stopPropagation()}>
-        {confirmar && editar ? (
+        {aReceber ? (
+          <>
+            <h2 className="titulo-m">Valor salvo: {brl(aReceber.valor)}</h2>
+            <p className="sub">
+              {aReceber.sessoes.length === 1 ? 'Uma sessão já lançada e ainda a receber está' : `${aReceber.sessoes.length} sessões já lançadas e ainda a receber estão`} com outro valor.
+              {' '}As novas sessões já usam {brl(aReceber.valor)}. Sessões já recebidas não mudam.
+            </p>
+            <div className="coluna" style={{ gap: 4 }}>
+              {aReceber.sessoes.map((a) => (
+                <span key={a.id} className="detalhe">
+                  {pacientes.find((p) => p.id === a.paciente_id)?.nome ?? 'Cliente'} · {dataGrupo(new Date(a.inicio))} · {brl(a.lancamento?.valor ?? 0)}
+                </span>
+              ))}
+            </div>
+            {erro && <p className="erro-msg">{erro}</p>}
+            <button type="button" className="btn prim press" disabled={salvando} onClick={atualizarAReceber}>
+              {salvando ? 'Atualizando…' : `Passar ${aReceber.sessoes.length === 1 ? 'ela' : 'todas'} para ${brl(aReceber.valor)}`}
+            </button>
+            <button type="button" className="btn link" style={{ justifyContent: 'center' }} disabled={salvando} onClick={fechar}>
+              Deixar como {aReceber.sessoes.length === 1 ? 'está' : 'estão'}
+            </button>
+          </>
+        ) : confirmar && editar ? (
           <>
             <h2 className="titulo-m">Remover {editar.nome}?</h2>
             <p className="sub">
