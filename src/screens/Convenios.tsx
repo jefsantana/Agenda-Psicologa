@@ -37,7 +37,7 @@ function Folha({ editar, fechar }: { editar?: Convenio; fechar: () => void }) {
       await recarregar();
       // Sessões pagas nunca mudam. As lançadas e ainda a receber, ela escolhe.
       const outras =
-        editar && v !== null && v !== editar.valor_sessao
+        editar && v !== null
           ? atendimentos.filter((a) => a.convenio_id === editar.id && a.lancamento && !a.lancamento.pago_em && a.lancamento.valor !== v)
           : [];
       if (outras.length) {
