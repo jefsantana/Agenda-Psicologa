@@ -4,7 +4,7 @@ import { IcDir, IcEsq } from '../icones';
 import { ir } from '../rotas';
 import { receber, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, diaMes, mesCapital, nomeForma, pad, paraReceber, TAMANHO_PACOTE, type Cobranca } from '../util';
+import { brl, diaMes, mesCapital, naoPago, nomeForma, pad, paraReceber, TAMANHO_PACOTE, type Cobranca } from '../util';
 
 export function mesDe(q: URLSearchParams): Date {
   const m = q.get('mes');
@@ -124,7 +124,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                     <span className="cresce coluna" style={{ gap: 4 }}>
                       <span style={{ fontWeight: 500 }}>{nomeP}</span>
                       <span className="detalhe">
-                        {c.sessoes.length} de {TAMANHO_PACOTE} sessões · {brl(c.valor)} até agora{c.paga ? ' · já pago' : ''}
+                        {c.sessoes.length} de {TAMANHO_PACOTE} sessões · {c.paga ? `${brl(c.valor)} · já pago` : `${brl(naoPago(c))} a receber · cobrar na ${TAMANHO_PACOTE}ª`}
                       </span>
                       <span className="barra"><span style={{ display: 'block', height: '100%', width: `${(c.sessoes.length / TAMANHO_PACOTE) * 100}%` }} /></span>
                     </span>

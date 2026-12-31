@@ -217,6 +217,9 @@ export function montarCobrancas(todas: Atendimento[]): { lista: Cobranca[]; porS
   return { lista, porSessao };
 }
 
+/** Quanto da cobrança ainda não foi pago: soma das sessões lançadas sem pagamento. */
+export const naoPago = (c: Cobranca) => c.sessoes.reduce((s, a) => s + (a.lancamento && !a.lancamento.pago_em ? a.lancamento.valor : 0), 0);
+
 /** Já dá para receber e ainda não foi pago. */
 export const paraReceber = (c: Cobranca) => c.fechada && !c.paga;
 

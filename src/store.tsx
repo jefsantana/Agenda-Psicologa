@@ -3,7 +3,7 @@ import type { Atendimento, Convenio, Paciente, Repo, Status } from './data/types
 
 /** De quanto em quanto tempo o app busca lançamentos feitos em outro aparelho. */
 const BUSCAR_A_CADA_MS = 30000;
-import { DURACAO_MIN, choqueDeHorario, diaISO, diaMes, hora, inicioDoDia, juntarDataHora, montarCobrancas, paraReceber, pendente, repetidoNaLista, somarDias, type Cobranca, type Horario, type NoPacote } from './util';
+import { DURACAO_MIN, choqueDeHorario, diaISO, diaMes, hora, inicioDoDia, juntarDataHora, montarCobrancas, naoPago, pendente, repetidoNaLista, somarDias, type Cobranca, type Horario, type NoPacote } from './util';
 
 interface Dados {
   repo: Repo;
@@ -208,7 +208,12 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
   const cob = useMemo(() => montarCobrancas(atendimentos), [atendimentos]);
   const devendo = useMemo(() => {
     const m = new Map<string, number>();
-    cob.lista.filter(paraReceber).forEach((c) => m.set(c.paciente_id, (m.get(c.paciente_id) ?? 0) + c.valor));
+    // Falta receber: toda sessão lançada e ainda não paga, também a de pacote em andamento.
+    // O aviso de cobrar o particular continua só na 4ª sessão (paraReceber).
+    cob.lista.forEach((c) => {
+      const v = naoPago(c);
+      if (v > 0) m.set(c.paciente_id, (m.get(c.paciente_id) ?? 0) + v);
+    });
     return m;
   }, [cob]);
   const valor: Dados = {

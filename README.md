@@ -44,7 +44,7 @@ Instala como app no Android e no iPhone.
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/ficha.png" alt="Ficha da cliente" width="230"><br><b>Ficha da cliente</b><br>Valor por sessão, próximas sessões e histórico, com os dias que mudaram</td>
-    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>Pacotes fechados e sessões de convênio com o botão Recebi</td>
+    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>O que falta receber, o que já dá para cobrar e os pacotes em andamento</td>
     <td align="center"><img src="docs/telas/mes.png" alt="Tela Resumo do mês" width="230"><br><b>Resumo do mês</b><br>Particular e cada convênio separados, com o total do mês</td>
   </tr>
   <tr>
@@ -75,7 +75,7 @@ Instala como app no Android e no iPhone.
 
 ### Clientes e recebimentos
 
-- **Pacote de 4 sessões** para particular: o app avisa quando fecha e o valor vai para Receber.
+- **Pacote de 4 sessões** para particular: o que já foi atendido entra em Falta receber desde a 1ª sessão, e o app avisa para cobrar quando o pacote fecha.
 - **Convênio** cobrado sessão a sessão. Mudar o valor do convênio passa para as sessões ainda a receber; as já recebidas não mudam.
 - **Busca pelo nome** em Clientes e no Lançar, sem ligar para acento.
 - **Arquivar cliente** que parou de vir: sai da lista e o histórico fica guardado.
@@ -101,6 +101,8 @@ Instala como app no Android e no iPhone.
 - Convênio: cobra sessão a sessão, com o valor cadastrado do convênio. Quando
   esse valor muda, as sessões lançadas e ainda a receber passam para o valor
   novo; as já recebidas ficam como estão.
+- Falta receber: soma toda sessão lançada e ainda não paga, também as do pacote
+  em andamento. O aviso de cobrar o particular só aparece na 4ª sessão.
 - Valor da sessão: vem do convênio ou do "Valor por sessão" da cliente
   particular; sem isso, usa o da última sessão.
 - Sessão futura só aceita Mudou o dia. Atendido e Faltou aparecem 15 minutos
