@@ -209,7 +209,7 @@ from (
 -- atendimento "realizado")
 -- ----------------------------------------------------------
 insert into public.prontuarios (id, paciente_id, motivo_consulta, tipo_profissional, nome_profissional)
-select gen_random_uuid(), id, 'Acompanhamento psicológico (motivo sintético de teste)', 'psicologo', 'Raquel Frois'
+select gen_random_uuid(), id, 'Acompanhamento psicológico (motivo sintético de teste)', 'psicologo', 'Psicóloga de teste'
 from public.pacientes;
 
 insert into public.objetivos (id, prontuario_id, titulo, concluido_em)

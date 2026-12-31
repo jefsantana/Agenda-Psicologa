@@ -1,4 +1,4 @@
--- Schema do Sistema de Agendamento — Dra. Raquel Frois
+-- Schema do Sistema de Agendamento — consultório de psicologia
 --
 -- Como usar: cole este arquivo inteiro no SQL Editor do painel do Supabase
 -- (Dashboard > SQL Editor > New query) e clique em "Run". Só precisa
@@ -122,7 +122,7 @@ create index agendamentos_por_paciente on public.agendamentos (paciente_id);
 
 -- ==========================================================
 -- PRONTUÁRIOS
--- Os campos exatos dependem do modelo que a Dra. Raquel vai anexar;
+-- Os campos exatos dependem do modelo que a psicóloga vai anexar;
 -- por isso ficam num campo flexível (jsonb) por enquanto.
 -- ==========================================================
 create table public.prontuarios (

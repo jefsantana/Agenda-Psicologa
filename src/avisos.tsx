@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Repo } from './data/types';
 
-// Avisos no celular (notificações). A Raquel liga uma vez; o servidor manda nos horários certos.
+// Avisos no celular (notificações). A psicóloga liga uma vez; o servidor manda nos horários certos.
 type Estado = 'carregando' | 'escondido' | 'pedir' | 'bloqueado' | 'ligando' | 'ligado';
 
 const suporta = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

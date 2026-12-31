@@ -1,4 +1,4 @@
-// Avisos no celular da Raquel. O agendador do banco chama esta função a cada 5 minutos.
+// Avisos no celular da psicóloga. O agendador do banco chama esta função a cada 5 minutos.
 // Chaves e senha interna ficam no cofre do banco (Vault); nada de segredo no código.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
