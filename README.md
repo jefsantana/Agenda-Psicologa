@@ -28,24 +28,24 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/telas/hoje.png" alt="Tela Hoje" width="230"><br><b>Hoje</b><br>O dia, o que falta receber e as sessões de hoje, com aviso de lançamento atrasado</td>
-    <td align="center" width="33%"><img src="docs/telas/agenda.png" alt="Tela Agenda" width="230"><br><b>Agenda</b><br>A semana em grade, das 7h às 21h. Um toque no horário vazio marca a sessão</td>
-    <td align="center" width="33%"><img src="docs/telas/livres.png" alt="Horários livres" width="230"><br><b>Horários livres</b><br>Os horários vagos de cada dia, já contando os 45 minutos de cada sessão</td>
+    <td align="center" width="33%"><img src="docs/telas/hoje.png" alt="Tela Hoje" width="230"><br><b>Hoje</b><br>O dia e o que falta receber</td>
+    <td align="center" width="33%"><img src="docs/telas/agenda.png" alt="Tela Agenda" width="230"><br><b>Agenda</b><br>A semana, das 7h às 21h</td>
+    <td align="center" width="33%"><img src="docs/telas/livres.png" alt="Horários livres" width="230"><br><b>Horários livres</b><br>Os vagos de cada dia</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/telas/lancar.png" alt="Tela Lançar" width="230"><br><b>Lançar</b><br>Atendido ou Faltou, presencial ou online, e apagar o que foi lançado por engano</td>
-    <td align="center"><img src="docs/telas/atencao.png" alt="Aviso de atenção" width="230"><br><b>Atenção</b><br>Antes de lançar num dia que já passou, o app pede para conferir</td>
-    <td align="center"><img src="docs/telas/clientes.png" alt="Tela Clientes" width="230"><br><b>Clientes</b><br>Particular e convênio separados, com busca pelo nome e o que falta receber</td>
+    <td align="center"><img src="docs/telas/lancar.png" alt="Tela Lançar" width="230"><br><b>Lançar</b><br>Atendido ou Faltou</td>
+    <td align="center"><img src="docs/telas/atencao.png" alt="Aviso de atenção" width="230"><br><b>Atenção</b><br>Confere antes de lançar o que já passou</td>
+    <td align="center"><img src="docs/telas/clientes.png" alt="Tela Clientes" width="230"><br><b>Clientes</b><br>Particular e convênio, com busca</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/telas/ficha.png" alt="Ficha da cliente" width="230"><br><b>Ficha da cliente</b><br>Valor por sessão, próximas sessões e histórico, com os dias que mudaram</td>
-    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>O que falta receber, o que já dá para cobrar e os pacotes em andamento</td>
-    <td align="center"><img src="docs/telas/mes.png" alt="Tela Resumo do mês" width="230"><br><b>Resumo do mês</b><br>Particular e cada convênio separados, com o total do mês</td>
+    <td align="center"><img src="docs/telas/ficha.png" alt="Ficha da cliente" width="230"><br><b>Ficha da cliente</b><br>Valor, próximas sessões e histórico</td>
+    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>O que cobrar e os pacotes em andamento</td>
+    <td align="center"><img src="docs/telas/mes.png" alt="Tela Resumo do mês" width="230"><br><b>Resumo do mês</b><br>O total por tipo de cliente</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/telas/convenios.png" alt="Tela Convênios" width="230"><br><b>Convênios</b><br>O valor de cada convênio. Mudar o valor atualiza as sessões ainda a receber</td>
-    <td align="center"><img src="docs/telas/entrada.png" alt="Tela de entrada" width="230"><br><b>Entrada</b><br>Só a conta da profissional entra. Quem visita usa a demonstração</td>
-    <td align="center" valign="middle"><b>Avisos no celular</b><br>Sessão chegando, agenda do dia às 7h, pacote fechado e sessão sem lançar às 20h</td>
+    <td align="center"><img src="docs/telas/convenios.png" alt="Tela Convênios" width="230"><br><b>Convênios</b><br>O valor de cada convênio</td>
+    <td align="center"><img src="docs/telas/entrada.png" alt="Tela de entrada" width="230"><br><b>Entrada</b><br>Só a conta da profissional entra</td>
+    <td align="center" valign="middle"><b>Avisos no celular</b><br>Sessão chegando, agenda do dia e pacote fechado</td>
   </tr>
 </table>
 
