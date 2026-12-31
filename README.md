@@ -55,7 +55,7 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 
 - **Agenda:** semana das 7h às 21h, horários livres e trava de 45 minutos por sessão.
 - **Lançar:** Atendido, Faltou ou Mudou o dia, com aviso de lançamento atrasado.
-- **Receber:** um quadro para o particular e um por convênio, cada sessão com o seu botão Recebi.
+- **Receber:** cada sessão com o seu botão Recebi, separada por particular e por convênio.
 - **Pacientes:** um quadro por convênio com a próxima sessão de cada um, busca pelo nome e arquivar quem parou de vir.
 - **Avisos no celular:** sessão chegando, agenda do dia e sessão sem lançar.
 
