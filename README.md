@@ -6,12 +6,10 @@
 
 **A agenda de uma psicóloga, no celular.**
 
-Marca as sessões, mostra os horários livres, lança quem veio e quem faltou,
-avisa quando o pacote de sessões fecha e mostra o que falta receber.
-Instala como app no Android e no iPhone.
+Sessões, horários livres, faltas e o que falta receber, num app que instala no Android e no iPhone.
 
 [**Ver a demonstração**](https://jefsantana.github.io/Agenda-Psicologa/demo/)
-<br><sub>Abre direto, sem conta, com clientes fictícios guardados só no seu navegador.</sub>
+<br><sub>Sem conta, com clientes fictícios.</sub>
 
 ![React 18](https://img.shields.io/badge/React-18-820AD1?logo=react&logoColor=white)
 ![Vite 6](https://img.shields.io/badge/Vite-6-820AD1?logo=vite&logoColor=white)
@@ -22,10 +20,7 @@ Instala como app no Android e no iPhone.
 </div>
 
 > [!NOTE]
-> Este repositório é uma **apresentação**. O app foi feito sob medida para o
-> consultório de uma profissional e é de **uso pessoal**: não é um produto aberto,
-> não aceita cadastro e não guarda dados de outras pessoas. Para conhecer como ele
-> funciona, use a [demonstração](https://jefsantana.github.io/Agenda-Psicologa/demo/).
+> Repositório de apresentação. O app é de uso pessoal de uma profissional e não aceita cadastro.
 
 ---
 
@@ -58,38 +53,21 @@ Instala como app no Android e no iPhone.
 
 ## O que ele faz
 
-### Agenda
+- **Agenda:** semana das 7h às 21h, horários livres e trava de 45 minutos por sessão.
+- **Lançar:** Atendido, Faltou ou Mudou o dia, com aviso de lançamento atrasado.
+- **Receber:** pacote de 4 sessões no particular, convênio sessão a sessão.
+- **Clientes:** busca pelo nome, arquivar quem parou de vir e resumo do mês.
+- **Avisos no celular:** sessão chegando, agenda do dia e pacote fechado.
 
-- **Semana em grade**, das 7h às 21h, como a folha de papel. Um toque no horário vazio marca a sessão.
-- **Horários livres** de cada dia, logo abaixo da grade. Um toque no horário abre a marcação.
-- **Trava de horário:** cada sessão dura 45 minutos e o app não deixa marcar outra pessoa dentro desse tempo.
-- **Mudou o dia:** troca o dia e o horário em poucos toques. O histórico guarda "Mudou para 26/11".
-- **Presencial ou online**, escolhido ao marcar e visível na agenda, no Hoje e na ficha.
+<details>
+<summary><b>Tecnologia e como funciona por dentro</b></summary>
 
-### Lançar
-
-- **Poucos toques:** Atendido, Faltou ou Mudou o dia. Na falta, ela escolhe se cobra.
-- **Lançamento atrasado:** a sessão que já terminou e ainda não foi lançada fica em destaque no Hoje e na Agenda.
-- **Aviso de Atenção** antes de lançar ou marcar num dia ou horário que já passou.
-- **Lançou por engano?** Um botão apaga a sessão, o valor e o pagamento, sem deixar registro.
-
-### Clientes e recebimentos
-
-- **Pacote de 4 sessões** para particular: o que já foi atendido entra em Falta receber desde a 1ª sessão, e o app avisa para cobrar quando o pacote fecha.
-- **Convênio** cobrado sessão a sessão. Mudar o valor do convênio passa para as sessões ainda a receber; as já recebidas não mudam.
-- **Busca pelo nome** em Clientes e no Lançar, sem ligar para acento.
-- **Arquivar cliente** que parou de vir: sai da lista e o histórico fica guardado.
-- **Resumo do mês** separado em particular e cada convênio, com o total.
-- **Avisos no celular:** sessão chegando, agenda do dia, pacote fechado e sessão sem lançar.
-
-## Tecnologia
+### Tecnologia
 
 - **App:** React 18, Vite 6 e TypeScript, instalável como PWA.
 - **Dados:** Supabase (Postgres) com RLS em todas as tabelas. Nenhum dado de paciente fica no código.
 - **Avisos:** Web Push, enviados por uma função do Supabase que roda a cada 5 minutos.
 - **Publicação:** GitHub Pages e Vercel, com o app e a demonstração (`/demo`) publicados a cada envio para o `main`.
-
-## Como funciona por dentro
 
 ### Regras
 
@@ -113,6 +91,8 @@ Instala como app no Android e no iPhone.
 - Os horários livres consideram 7h às 21h e os 45 minutos de cada sessão
   marcada; falta e dia mudado não ocupam horário.
 - O app avisa, sem travar, quando a cliente fica com mais de 4 sessões marcadas.
+- Na falta, ela escolhe se cobra. A busca pelo nome não liga para acento.
+- Cliente arquivada sai da lista e o histórico fica guardado.
 
 Situação no app → no banco: Atendido = `realizado`, Faltou = `falta`, Mudou o
 dia = `remarcar` (e uma sessão nova `agendado` no dia novo, ligada em
@@ -173,3 +153,5 @@ A Vercel também publica a cada envio para o `main` (`vercel.json`), com a
 demonstração em `/demo`.
 `supabase-keepalive.yml` faz uma consulta leve duas vezes por semana para o
 projeto grátis não pausar.
+
+</details>
