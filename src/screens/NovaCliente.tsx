@@ -162,20 +162,25 @@ export function NovaCliente({
 
         <div className="coluna" style={{ gap: 8 }}>
           <span className="rotulo">Atendimento</span>
-          <button type="button" className={'chip press' + (convId === null ? ' on' : '')} style={{ width: '100%' }} aria-pressed={convId === null} onClick={() => setConvId(null)}>
-            Particular
-          </button>
-          {convId === null && (
-            <>
-              <label className="campo">
+          <div className="dois grade-conv" style={{ alignItems: 'end' }}>
+            <button type="button" className={'chip press' + (convId === null ? ' on' : '')} aria-pressed={convId === null} onClick={() => setConvId(null)}>
+              Particular
+            </button>
+            {convId === null && (
+              <label className="campo" style={{ fontSize: 13, gap: 4 }}>
                 Valor por sessão (R$)
                 <input
                   inputMode="decimal"
                   value={valorTxt}
                   onChange={(e) => setValorTxt(e.target.value)}
                   autoComplete="off"
+                  style={{ height: 40 }}
                 />
               </label>
+            )}
+          </div>
+          {convId === null && (
+            <>
               <p className="detalhe">
                 {valorOk && valorNum
                   ? `O próprio cliente paga. Cada sessão é cobrada por si: ${brl(valorNum)} por sessão, e dá para mudar o valor ao lançar.`

@@ -44,8 +44,8 @@ export function Clientes() {
             <h1 className="titulo">Clientes</h1>
             <span className="sub">{ativas} {ativas === 1 ? 'ativo' : 'ativos'}</span>
           </div>
-          <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 16px', height: 44 }} onClick={() => setNova(true)}>
-            <IcMais /> Novo
+          <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 14px', height: 44, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => setNova(true)}>
+            <IcMais /> Novo cliente
           </button>
         </header>
         <input className="busca" type="search" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
@@ -102,7 +102,7 @@ export function Clientes() {
               </section>
             );
           })}
-          {!carregando && nomesGrupos.length === 0 && <p className="vazio">{busca ? 'Ninguém com esse nome.' : aba !== 'todas' && ativas ? 'Ninguém aqui ainda.' : 'Nenhum cliente ainda. Toque em Novo.'}</p>}
+          {!carregando && nomesGrupos.length === 0 && <p className="vazio">{busca ? 'Ninguém com esse nome.' : aba !== 'todas' && ativas ? 'Ninguém aqui ainda.' : 'Nenhum cliente ainda. Toque em Novo cliente.'}</p>}
         </section>
         {!termo && arquivadas.length > 0 && (
           <section className="coluna" style={{ gap: 6 }}>
