@@ -132,7 +132,7 @@ export function Convenios() {
           <IcMais /> Novo
         </button>
       </header>
-      <p className="sub">Sessões de convênio ficam a receber uma a uma. Particular recebe a cada 4 sessões.</p>
+      <p className="sub">Cada sessão fica a receber por si, no convênio e no particular.</p>
       {carregando && <div className="vazio">Carregando…</div>}
       <section className="coluna" style={{ gap: 6 }}>
         {ativos.map((c) => {

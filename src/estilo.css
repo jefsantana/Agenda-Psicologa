@@ -208,7 +208,7 @@ button.card { font: inherit; }
 /* Excluir / remover */
 .btn.perigo { min-height: 48px; background: var(--vermelho); color: #fff; box-shadow: 0 3px 0 #5E1D12, 0 8px 14px -6px rgba(94, 29, 18, .45); }
 .btn.link.txt-erro { color: var(--vermelho); }
-/* Aviso de pacote fechado */
+/* Cartão de aviso (lilás) */
 .aviso-pacote { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: #F3E8FC; border: 1px solid #E2C9F7; color: var(--texto); text-align: left; font: inherit; width: 100%; }
 .aviso-pacote strong { color: var(--roxo); }
 
