@@ -162,37 +162,43 @@ export function NovaCliente({
 
         <div className="coluna" style={{ gap: 8 }}>
           <span className="rotulo">Atendimento</span>
-          <div className="chips">
-            <button type="button" className={'chip press' + (convId === null ? ' on' : '')} aria-pressed={convId === null} onClick={() => setConvId(null)}>
-              Particular
-            </button>
-            {opcoes.map((c) => (
-              <button key={c.id} type="button" className={'chip press' + (convId === c.id ? ' on' : '')} aria-pressed={convId === c.id} onClick={() => setConvId(c.id)}>
-                {c.nome}
-              </button>
-            ))}
-          </div>
+          <button type="button" className={'chip press' + (convId === null ? ' on' : '')} style={{ width: '100%' }} aria-pressed={convId === null} onClick={() => setConvId(null)}>
+            Particular
+          </button>
           {convId === null && (
-          <label className="campo">
-            Valor por sessão (R$)
-            <input
-              inputMode="decimal"
-              value={valorTxt}
-              onChange={(e) => setValorTxt(e.target.value)}
-              autoComplete="off"
-            />
-          </label>
+            <>
+              <label className="campo">
+                Valor por sessão (R$)
+                <input
+                  inputMode="decimal"
+                  value={valorTxt}
+                  onChange={(e) => setValorTxt(e.target.value)}
+                  autoComplete="off"
+                />
+              </label>
+              <p className="detalhe">
+                {valorOk && valorNum
+                  ? `Ela mesma paga. Cada sessão é cobrada por si: ${brl(valorNum)} por sessão, e dá para mudar o valor ao lançar.`
+                  : 'Ela mesma paga. Cada sessão é cobrada por si, com o valor que você informar ao lançar.'}
+              </p>
+            </>
           )}
-          <p className="detalhe">
-            {(() => {
-              const v = convId ? escolhido?.valor_sessao ?? null : valorOk ? valorNum : null;
-              if (convId === null)
-                return v
-                  ? `Ela mesma paga. Cada sessão é cobrada por si: ${brl(v)} por sessão, e dá para mudar o valor ao lançar.`
-                  : `Ela mesma paga. Cada sessão é cobrada por si, com o valor que você informar ao lançar.`;
-              return `Plano de saúde paga. Cada sessão vale ${v ? brl(v) : 'o valor do convênio'}, que você muda em Convênios.`;
-            })()}
-          </p>
+
+          <span className="rotulo" style={{ marginTop: 6 }}>Convênios</span>
+          {opcoes.length > 0 && (
+            <div className="dois grade-conv">
+              {opcoes.map((c) => (
+                <button key={c.id} type="button" className={'chip press' + (convId === c.id ? ' on' : '')} aria-pressed={convId === c.id} title={c.nome} onClick={() => setConvId(c.id)}>
+                  {c.nome}
+                </button>
+              ))}
+            </div>
+          )}
+          {convId !== null && (
+            <p className="detalhe">
+              {`Plano de saúde paga. Cada sessão vale ${escolhido?.valor_sessao ? brl(escolhido.valor_sessao) : 'o valor do convênio'}, que você muda em Convênios.`}
+            </p>
+          )}
           <button
             type="button"
             className="btn link"
