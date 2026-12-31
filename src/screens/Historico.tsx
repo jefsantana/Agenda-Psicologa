@@ -73,7 +73,7 @@ export function Historico({ id }: { id: string }) {
 
       {!p.ativo && (
         <div className="aviso-arquivada" role="status">
-          <strong>Cliente arquivada</strong>
+          <strong>Cliente arquivado</strong>
           <span className="detalhe">Não aparece na lista principal nem no Lançar. O histórico continua aqui.</span>
           {futuras.length > 0 && (
             <span className="detalhe txt-erro">

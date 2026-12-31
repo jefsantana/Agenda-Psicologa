@@ -70,7 +70,7 @@ function Folha({ editar, fechar }: { editar?: Convenio; fechar: () => void }) {
             <h2 className="titulo-m">Remover {editar.nome}?</h2>
             <p className="sub">
               Ele sai da lista para novas clientes.
-              {usam > 0 ? ` ${usam === 1 ? 'A cliente que usa' : `As ${usam} clientes que usam`} continua${usam === 1 ? '' : 'm'} com ele até você trocar.` : ''} As sessões antigas não mudam.
+              {usam > 0 ? ` ${usam === 1 ? 'O cliente que usa' : `Os ${usam} clientes que usam`} continua${usam === 1 ? '' : 'm'} com ele até você trocar.` : ''} As sessões antigas não mudam.
             </p>
             {erro && <p className="erro-msg">{erro}</p>}
             <button type="button" className="btn perigo press" disabled={salvando} onClick={remover}>

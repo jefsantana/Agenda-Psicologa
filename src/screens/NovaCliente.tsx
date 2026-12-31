@@ -63,7 +63,7 @@ export function NovaCliente({
 
   async function salvar() {
     if (!nome.trim()) {
-      setErro('Escreva o nome da cliente.');
+      setErro('Escreva o nome do cliente.');
       return;
     }
     if (agenda && dias.some((d) => !/^\d{2}:\d{2}$/.test(d.hora))) {
@@ -134,8 +134,8 @@ export function NovaCliente({
           <h2 className="titulo-m">Excluir {editar.nome}?</h2>
           <p className="sub">
             {sessoes > 0
-              ? `As ${sessoes} ${sessoes === 1 ? 'sessão' : 'sessões'} e as cobranças dela também saem do app. Não dá para desfazer.`
-              : 'Ela sai da lista de clientes. Não dá para desfazer.'}
+              ? `As ${sessoes} ${sessoes === 1 ? 'sessão' : 'sessões'} e as cobranças dele também saem do app. Não dá para desfazer.`
+              : 'Ele sai da lista de clientes. Não dá para desfazer.'}
           </p>
           {erro && <p className="erro-msg">{erro}</p>}
           <button type="button" className="btn perigo press" disabled={salvando} onClick={excluir}>
@@ -153,8 +153,8 @@ export function NovaCliente({
 
   return (
     <div className="folha-fundo" onClick={fechar}>
-      <div className="folha" role="dialog" aria-modal="true" aria-label={editar ? 'Editar cliente' : 'Nova cliente'} onClick={(e) => e.stopPropagation()}>
-        <h2 className="titulo-m">{editar ? 'Editar cliente' : 'Nova cliente'}</h2>
+      <div className="folha" role="dialog" aria-modal="true" aria-label={editar ? 'Editar cliente' : 'Novo cliente'} onClick={(e) => e.stopPropagation()}>
+        <h2 className="titulo-m">{editar ? 'Editar cliente' : 'Novo cliente'}</h2>
         <label className="campo">
           Nome
           <input value={nome} onChange={(e) => setNome(e.target.value)} autoFocus={!editar} autoComplete="off" placeholder="Ex.: Ana Lima" />
@@ -178,8 +178,8 @@ export function NovaCliente({
               </label>
               <p className="detalhe">
                 {valorOk && valorNum
-                  ? `Ela mesma paga. Cada sessão é cobrada por si: ${brl(valorNum)} por sessão, e dá para mudar o valor ao lançar.`
-                  : 'Ela mesma paga. Cada sessão é cobrada por si, com o valor que você informar ao lançar.'}
+                  ? `O próprio cliente paga. Cada sessão é cobrada por si: ${brl(valorNum)} por sessão, e dá para mudar o valor ao lançar.`
+                  : 'O próprio cliente paga. Cada sessão é cobrada por si, com o valor que você informar ao lançar.'}
               </p>
             </>
           )}

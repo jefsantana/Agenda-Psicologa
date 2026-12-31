@@ -38,7 +38,7 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
     <td align="center"><img src="docs/telas/clientes.png" alt="Tela Clientes" width="230"><br><b>Clientes</b><br>Particular e convênio, com busca</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/telas/ficha.png" alt="Ficha da cliente" width="230"><br><b>Ficha da cliente</b><br>Valor, próximas sessões e histórico</td>
+    <td align="center"><img src="docs/telas/ficha.png" alt="Ficha do cliente" width="230"><br><b>Ficha do cliente</b><br>Valor, próximas sessões e histórico</td>
     <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>Cada sessão a receber</td>
     <td align="center"><img src="docs/telas/mes.png" alt="Tela Resumo do mês" width="230"><br><b>Resumo do mês</b><br>O total por tipo de cliente</td>
   </tr>
@@ -80,7 +80,7 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
   esse valor muda, as sessões lançadas e ainda a receber passam para o valor
   novo; as já recebidas ficam como estão.
 - Falta receber: soma toda sessão lançada e ainda não paga.
-- Valor da sessão: vem do convênio ou do "Valor por sessão" da cliente
+- Valor da sessão: vem do convênio ou do "Valor por sessão" do cliente
   particular; sem isso, usa o da última sessão.
 - Sessão futura só aceita Mudou o dia. Atendido e Faltou aparecem 15 minutos
   antes do horário.
@@ -90,7 +90,7 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 - Os horários livres consideram 7h às 21h e os 45 minutos de cada sessão
   marcada; falta e dia mudado não ocupam horário.
 - Na falta, ela escolhe se cobra. A busca pelo nome não liga para acento.
-- Cliente arquivada sai da lista e o histórico fica guardado.
+- Cliente arquivado sai da lista e o histórico fica guardado.
 - Um toque no horário vazio da agenda marca a sessão, presencial ou online.
 - Lançou por engano: um botão apaga a sessão, o valor e o pagamento, sem deixar registro.
 
@@ -120,12 +120,12 @@ fica desligado.
 
 | Tabela / função | Para quê |
 | --- | --- |
-| `pacientes` | Clientes (`ativo` marca quem foi arquivada) |
+| `pacientes` | Clientes (`ativo` marca quem foi arquivado) |
 | `atendimentos` | Cada sessão: dia, hora, situação e se é presencial ou online |
 | `remarcacoes` | Liga a sessão que mudou de dia à sessão nova |
 | `lancamentos` | O valor cobrado e se já foi pago |
 | `convenios` | Convênios e o valor por sessão |
-| `cliente_valores` | Valor por sessão da cliente particular |
+| `cliente_valores` | Valor por sessão do cliente particular |
 | `perfis_profissional` | Quem pode entrar |
 | `push_inscricoes`, `push_enviados` | Celulares com avisos ligados e avisos já mandados |
 | `salvar_atendimento()` | Grava a sessão e a cobrança juntas |

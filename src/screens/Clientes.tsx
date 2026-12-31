@@ -42,16 +42,16 @@ export function Clientes() {
         <header className="entre">
           <div className="coluna" style={{ gap: 0 }}>
             <h1 className="titulo">Clientes</h1>
-            <span className="sub">{ativas} {ativas === 1 ? 'ativa' : 'ativas'}</span>
+            <span className="sub">{ativas} {ativas === 1 ? 'ativo' : 'ativos'}</span>
           </div>
           <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 16px', height: 44 }} onClick={() => setNova(true)}>
-            <IcMais /> Nova
+            <IcMais /> Novo
           </button>
         </header>
         <input className="busca" type="search" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
         {carregando && <div className="vazio">Carregando…</div>}
         <div className="abas" role="tablist">
-          {([['todas', 'Todas', ativas], ['part', 'Particular', nPart], ['conv', 'Convênio', nConv]] as const).map(([id, rot, n]) => (
+          {([['todas', 'Todos', ativas], ['part', 'Particular', nPart], ['conv', 'Convênio', nConv]] as const).map(([id, rot, n]) => (
             <button key={id} type="button" role="tab" aria-selected={aba === id} className={'aba press' + (aba === id ? ' on' : '')} onClick={() => setAba(id)}>
               {rot} <b>{n}</b>
             </button>
@@ -77,12 +77,12 @@ export function Clientes() {
               })}
             </div>
           ))}
-          {!carregando && nomesGrupos.length === 0 && <p className="vazio">{busca ? 'Ninguém com esse nome.' : aba !== 'todas' && ativas ? 'Ninguém aqui ainda.' : 'Nenhuma cliente ainda. Toque em Nova.'}</p>}
+          {!carregando && nomesGrupos.length === 0 && <p className="vazio">{busca ? 'Ninguém com esse nome.' : aba !== 'todas' && ativas ? 'Ninguém aqui ainda.' : 'Nenhum cliente ainda. Toque em Novo.'}</p>}
         </section>
         {!termo && arquivadas.length > 0 && (
           <section className="coluna" style={{ gap: 6 }}>
             <button type="button" className="btn claro press" onClick={() => setVerArquivadas((v) => !v)}>
-              {verArquivadas ? 'Esconder arquivadas' : `Ver arquivadas (${arquivadas.length})`}
+              {verArquivadas ? 'Esconder arquivados' : `Ver arquivados (${arquivadas.length})`}
             </button>
             {verArquivadas && arquivadas.map((p) => (
               <button key={p.id} type="button" className="card press" onClick={() => ir(`cliente/${p.id}`)}>
