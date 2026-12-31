@@ -360,3 +360,15 @@ button.card { font: inherit; }
 /* Hoje: mudar o dia da sessão ali mesmo, dentro do cartão roxo. */
 .mudar-inline { background: #fff; color: var(--texto); border-radius: 16px; padding: 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
 .mudar-inline > strong { font-size: 15px; }
+
+/* Receber: um quadro por origem, clientes dentro */
+.quadro-rec { gap: 0; padding: 14px 16px 4px; }
+.quadro-tit { align-items: flex-start; padding-bottom: 8px; }
+.quadro-tit h3 { margin: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.quadro-tit .txt-cinza { font-size: 13px; }
+.quadro-tit strong { font-size: 17px; }
+.cliente-rec { border-top: 1px solid #EFEFEF; padding: 10px 0 6px; display: flex; flex-direction: column; gap: 2px; }
+.cliente-rec .nome { overflow-wrap: anywhere; }
+.sessao-rec { gap: 10px; min-height: 48px; font-size: 14px; }
+.sessao-rec .btn.prim { width: auto; height: 40px; padding: 0 18px; flex-shrink: 0; }
+.sessao-rec .desfazer { width: auto; height: 40px; padding: 0 4px; font-size: 13px; flex-shrink: 0; }

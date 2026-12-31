@@ -3,7 +3,7 @@ import { Menu } from '../comum';
 import { IcDir, IcEsq } from '../icones';
 import { receber, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, diaMes, mesCapital, nomeForma, pad, paraReceber, type Cobranca } from '../util';
+import { brl, diaMes, mesCapital, naoPago, nomeForma, pad, paraReceber, type Cobranca } from '../util';
 
 export function mesDe(q: URLSearchParams): Date {
   const m = q.get('mes');
@@ -58,6 +58,30 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
     return `${c.sessoes[0]?.status === 'falta' ? 'Falta' : 'Sessão'} de ${diaMes(c.data)} · ${tipo}`;
   };
 
+  const origem = (c: Cobranca) =>
+    c.tipo === 'convenio' ? (convenio(c.convenio_id)?.nome ?? '').replace(/^conv[eê]nio\s+/i, '') || 'Convênio' : 'Particular';
+  const quando = (c: Cobranca) => `${c.sessoes[0]?.status === 'falta' ? 'Falta de ' : ''}${diaMes(c.data)}`;
+  const nomeDe = (c: Cobranca) => paciente(c.paciente_id)?.nome ?? 'Cliente';
+
+  /** Particular primeiro, depois um quadro por convênio; dentro, clientes em ordem alfabética. */
+  function agrupar(lista: Cobranca[]) {
+    const g = new Map<string, Map<string, Cobranca[]>>();
+    lista.forEach((c) => {
+      const o = origem(c);
+      const porCliente = g.get(o) ?? new Map<string, Cobranca[]>();
+      porCliente.set(c.paciente_id, [...(porCliente.get(c.paciente_id) ?? []), c]);
+      g.set(o, porCliente);
+    });
+    return [...g.entries()]
+      .sort(([a], [b]) => (a === 'Particular' ? -1 : b === 'Particular' ? 1 : a.localeCompare(b, 'pt-BR')))
+      .map(([nome, porCliente]) => ({
+        nome,
+        clientes: [...porCliente.values()].sort((a, b) => nomeDe(a[0]).localeCompare(nomeDe(b[0]), 'pt-BR')),
+      }));
+  }
+  const gruposAbertos = agrupar(abertos);
+  const gruposRecebidos = agrupar(recebidas);
+
   async function marcar(c: Cobranca, forma: string | null) {
     setOcupado(true);
     setErro(null);
@@ -88,54 +112,84 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
         {erro && <p className="erro-msg">{erro}</p>}
         {carregando && <div className="vazio">Carregando…</div>}
 
-        <section className="coluna" style={{ gap: 8 }}>
+        <section className="coluna" style={{ gap: 12 }}>
           <h2 className="rotulo">Já pode receber</h2>
           {abertos.length === 0 && !carregando && (
             <p className="nota">Nada a receber. Cada sessão atendida aparece aqui até ser marcada como recebida.</p>
           )}
-          {abertos.map((c) => {
-            const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
+          {gruposAbertos.map((g) => {
+            const total = g.clientes.flat().reduce((t, c) => t + naoPago(c), 0);
             return (
-              <div key={c.chave} className="aviso-pacote">
-                <span className="cresce coluna" style={{ gap: 0 }}>
-                  <span style={{ fontWeight: 600 }}>{nomeP}</span>
-                  <span className="detalhe">{titulo(c)}</span>
-                  <strong>{brl(c.valor)}</strong>
-                </span>
-                <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 16px' }} onClick={() => setEscolher(c)}>
-                  Recebi
-                </button>
-              </div>
+              <section key={g.nome} className="card-bloco coluna quadro-rec">
+                <div className="entre quadro-tit">
+                  <span className="cresce coluna" style={{ gap: 0, minWidth: 0 }}>
+                    <h3>{g.nome}</h3>
+                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'cliente' : 'clientes'}</span>
+                  </span>
+                  <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
+                    <strong className="valor txt-roxo">{brl(total)}</strong>
+                    <span className="txt-cinza">a receber</span>
+                  </span>
+                </div>
+                {g.clientes.map((cs) => (
+                  <div key={cs[0].paciente_id} className="cliente-rec">
+                    <span className="nome">{nomeDe(cs[0])}</span>
+                    {cs.map((c) => (
+                      <div key={c.chave} className="entre sessao-rec">
+                        <span className="cresce">
+                          {quando(c)} · <strong className="valor">{brl(c.valor)}</strong>
+                        </span>
+                        <button type="button" className="btn prim press" onClick={() => setEscolher(c)} aria-label={`Recebi de ${nomeDe(c)}, ${quando(c)}`}>
+                          Recebi
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </section>
             );
           })}
         </section>
 
-        <section className="coluna" style={{ gap: 6 }}>
+        <section className="coluna" style={{ gap: 12 }}>
           <h2 className="rotulo">Recebido em {mesCapital(mes.getMonth()).toLowerCase()}</h2>
           {recebidas.length === 0 && !carregando && <p className="nota">Nada recebido neste mês.</p>}
-          {recebidas.length > 0 && <div className="lista">
-            {recebidas.map((c) => {
-              const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
-              const forma = c.sessoes[c.sessoes.length - 1].lancamento?.forma ?? null;
-              return (
-                <div key={c.chave} className="item">
-                  <span className="cresce coluna" style={{ gap: 0 }}>
-                    <span style={{ fontWeight: 500 }}>{nomeP}</span>
-                    <span className="detalhe">
-                      {titulo(c)}
-                      {forma ? ` · ${nomeForma(forma)}` : ''}
-                    </span>
+          {gruposRecebidos.map((g) => {
+            const total = g.clientes.flat().reduce((t, c) => t + c.valor, 0);
+            return (
+              <section key={g.nome} className="card-bloco coluna quadro-rec">
+                <div className="entre quadro-tit">
+                  <span className="cresce coluna" style={{ gap: 0, minWidth: 0 }}>
+                    <h3>{g.nome}</h3>
+                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'cliente' : 'clientes'}</span>
                   </span>
                   <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
-                    <span style={{ fontWeight: 600 }}>{brl(c.valor)}</span>
-                    <button type="button" className="btn link" style={{ width: 'auto', height: 'auto', padding: 0, fontSize: 13 }} disabled={ocupado} onClick={() => marcar(c, null)}>
-                      Desfazer
-                    </button>
+                    <strong className="valor">{brl(total)}</strong>
+                    <span className="txt-cinza">recebido</span>
                   </span>
                 </div>
-              );
-            })}
-          </div>}
+                {g.clientes.map((cs) => (
+                  <div key={cs[0].paciente_id} className="cliente-rec">
+                    <span className="nome">{nomeDe(cs[0])}</span>
+                    {cs.map((c) => {
+                      const forma = c.sessoes[c.sessoes.length - 1].lancamento?.forma ?? null;
+                      return (
+                        <div key={c.chave} className="entre sessao-rec">
+                          <span className="cresce">
+                            {quando(c)} · <strong className="valor">{brl(c.valor)}</strong>
+                            {forma ? <span className="txt-cinza"> · {nomeForma(forma)}</span> : null}
+                          </span>
+                          <button type="button" className="btn link desfazer" disabled={ocupado} onClick={() => marcar(c, null)}>
+                            Desfazer
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </section>
+            );
+          })}
         </section>
       </main>
 
