@@ -51,10 +51,10 @@ export function Clientes() {
       <main className="tela">
         <header className="entre">
           <div className="coluna" style={{ gap: 0 }}>
-            <h1 className="titulo">Pacientes</h1>
+            <h1 className="titulo" style={{ fontSize: 'min(28px, 7.2vw)' }}>Pacientes</h1>
             <span className="sub">{ativas} {ativas === 1 ? 'ativo' : 'ativos'}</span>
           </div>
-          <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 14px', height: 44, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => setNova(true)}>
+          <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 14px', height: 44, whiteSpace: 'nowrap', flexShrink: 0, fontSize: 15 }} onClick={() => setNova(true)}>
             <IcMais /> Novo paciente
           </button>
         </header>
