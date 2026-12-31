@@ -5,10 +5,10 @@ import { ir } from '../rotas';
 import { LigarAvisos } from '../avisos';
 import { desfazer, lancarRapido, mudarHorario, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { atrasada, brl, dataGrupo, dataLonga, deDiaISO, diaISO, diaMes, etiqueta, fimDe, hora, mesmoDia, paraReceber, pendente, primeiroNome, proximaDaCliente, saudacao, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { atrasada, brl, dataGrupo, dataLonga, deDiaISO, diaISO, diaMes, etiqueta, fimDe, hora, mesmoDia, pendente, primeiroNome, proximaDaCliente, saudacao, valorDaCliente } from '../util';
 
 export function Hoje({ nome }: { nome: string }) {
-  const { atendimentos, paciente, convenio, cobrancas, pacoteDe, totalAReceber, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
+  const { atendimentos, paciente, convenio, pacoteDe, totalAReceber, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<string | null>(null);
@@ -23,8 +23,6 @@ export function Hoje({ nome }: { nome: string }) {
   const recebidoHoje = atendimentos
     .filter((a) => a.lancamento?.pago_em && mesmoDia(new Date(a.lancamento.pago_em), agora))
     .reduce((s, a) => s + (a.lancamento?.valor ?? 0), 0);
-  // Pacotes que fecharam e ainda não foram recebidos: o aviso do topo.
-  const fechados = cobrancas.filter((c) => c.tipo === 'pacote' && paraReceber(c)).sort((a, b) => b.data.localeCompare(a.data));
   const valorDaSessao = (pid: string) => valorDaCliente(paciente(pid), convenio(paciente(pid)?.convenio_id), atendimentos);
 
   // A sessão em foco: a próxima ainda não lançada (ou a que acabou de ser lançada, para poder desfazer).
@@ -143,20 +141,6 @@ export function Hoje({ nome }: { nome: string }) {
             ))}
           </span>
         </Link>
-
-        {fechados.map((c) => {
-          const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
-          return (
-            <button key={c.chave} type="button" className="aviso-pacote press" onClick={() => ir('recebimentos')}>
-              <span className="cresce coluna" style={{ gap: 0 }}>
-                <span className="nome">{nomeP} fez as 4 sessões</span>
-                <span className="detalhe">
-                  {TAMANHO_PACOTE} sessões até {diaMes(c.data)} · receber <strong>{brl(c.valor)}</strong>
-                </span>
-              </span>
-            </button>
-          );
-        })}
 
         {atrasadasAntes.length > 0 && (
           <section className="aviso-atrasado" role="status">

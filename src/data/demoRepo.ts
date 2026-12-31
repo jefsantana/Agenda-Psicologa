@@ -76,16 +76,6 @@ function semear(): Banco {
         doPaciente.push(l);
       }
     }
-    // Particular paga o pacote inteiro: pacote de 4 fechado há mais de 10 dias está pago,
-    // o resto ainda não.
-    if (!p.convenio_id) {
-      for (let k = 0; k < doPaciente.length; k += 4) {
-        const pacote = doPaciente.slice(k, k + 4);
-        const ultimo = pacote[pacote.length - 1];
-        const pago = pacote.length === 4 && hoje.getTime() - new Date(ultimo.vencimento + 'T12:00:00').getTime() > 10 * 864e5;
-        pacote.forEach((l) => (l.pago_em = pago ? new Date(ultimo.vencimento + 'T12:00:00').toISOString() : null));
-      }
-    }
   });
   return b;
 }

@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Menu } from '../comum';
 import { IcDir, IcEsq } from '../icones';
-import { ir } from '../rotas';
 import { receber, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, diaMes, mesCapital, naoPago, nomeForma, pad, paraReceber, TAMANHO_PACOTE, type Cobranca } from '../util';
+import { brl, diaMes, mesCapital, nomeForma, pad, paraReceber, type Cobranca } from '../util';
 
 export function mesDe(q: URLSearchParams): Date {
   const m = q.get('mes');
@@ -49,16 +48,14 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
   const mes = mesDe(q);
 
   const abertos = cobrancas.filter(paraReceber).sort((a, b) => a.data.localeCompare(b.data));
-  const andamento = cobrancas.filter((c) => c.tipo === 'pacote' && !c.fechada).sort((a, b) => b.sessoes.length - a.sessoes.length);
   const recebidas = cobrancas
     .filter((c) => c.paga && pagoEm(c) && noMes(pagoEm(c) as string, mes))
     .sort((a, b) => (pagoEm(b) ?? '').localeCompare(pagoEm(a) ?? ''));
   const recebidoMes = recebidas.reduce((s, c) => s + c.valor, 0);
 
   const titulo = (c: Cobranca) => {
-    if (c.tipo === 'convenio') return `${c.sessoes[0]?.status === 'falta' ? 'Falta' : 'Sessão'} de ${diaMes(c.data)} · ${convenio(c.convenio_id)?.nome ?? 'Convênio'}`;
-    const ini = c.sessoes[0].inicio;
-    return `${c.sessoes.length} sessões · ${diaMes(ini)} a ${diaMes(c.data)}`;
+    const tipo = c.tipo === 'convenio' ? convenio(c.convenio_id)?.nome ?? 'Convênio' : 'Particular';
+    return `${c.sessoes[0]?.status === 'falta' ? 'Falta' : 'Sessão'} de ${diaMes(c.data)} · ${tipo}`;
   };
 
   async function marcar(c: Cobranca, forma: string | null) {
@@ -94,7 +91,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
         <section className="coluna" style={{ gap: 8 }}>
           <h2 className="rotulo">Já pode receber</h2>
           {abertos.length === 0 && !carregando && (
-            <p className="nota">Nenhum pacote fechado. O aviso aparece aqui e no Hoje quando uma cliente completa {TAMANHO_PACOTE} sessões.</p>
+            <p className="nota">Nada a receber. Cada sessão atendida aparece aqui até ser marcada como recebida.</p>
           )}
           {abertos.map((c) => {
             const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
@@ -113,28 +110,6 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
           })}
         </section>
 
-        {andamento.length > 0 && (
-          <section className="coluna" style={{ gap: 6 }}>
-            <h2 className="rotulo">Ainda fazendo as 4 sessões</h2>
-            <div className="lista">
-              {andamento.map((c) => {
-                const nomeP = paciente(c.paciente_id)?.nome ?? 'Cliente';
-                return (
-                  <button key={c.chave} type="button" className="item press" style={{ width: '100%', textAlign: 'left', font: 'inherit', background: 'none', border: 0, borderTop: '1px solid #EFEFEF', color: 'inherit' }} onClick={() => ir(`cliente/${c.paciente_id}`)}>
-                    <span className="cresce coluna" style={{ gap: 4 }}>
-                      <span style={{ fontWeight: 500 }}>{nomeP}</span>
-                      <span className="detalhe">
-                        {c.sessoes.length} de {TAMANHO_PACOTE} sessões · {c.paga ? `${brl(c.valor)} · já pago` : `${brl(naoPago(c))} a receber · cobrar na ${TAMANHO_PACOTE}ª`}
-                      </span>
-                      <span className="barra"><span style={{ display: 'block', height: '100%', width: `${(c.sessoes.length / TAMANHO_PACOTE) * 100}%` }} /></span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
         <section className="coluna" style={{ gap: 6 }}>
           <h2 className="rotulo">Recebido em {mesCapital(mes.getMonth()).toLowerCase()}</h2>
           {recebidas.length === 0 && !carregando && <p className="nota">Nada recebido neste mês.</p>}
@@ -147,7 +122,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                   <span className="cresce coluna" style={{ gap: 0 }}>
                     <span style={{ fontWeight: 500 }}>{nomeP}</span>
                     <span className="detalhe">
-                      {c.tipo === 'pacote' && !c.fechada ? `Pagou antes · ${c.sessoes.length} de ${TAMANHO_PACOTE}` : titulo(c)}
+                      {titulo(c)}
                       {forma ? ` · ${nomeForma(forma)}` : ''}
                     </span>
                   </span>

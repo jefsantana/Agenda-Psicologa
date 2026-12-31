@@ -11,11 +11,11 @@ export interface Paciente {
   id: string;
   nome: string;
   telefone: string | null;
-  /** Vazio = particular (pacote de 4 sessões). Preenchido = convênio. */
+  /** Vazio = particular (sessão avulsa). Preenchido = convênio. */
   convenio_id: string | null;
   ativo: boolean;
   created_at?: string;
-  /** Valor de cada sessão dessa cliente (pacote particular = 4 × valor). */
+  /** Valor de cada sessão dessa cliente (particular, sessão avulsa). */
   valor_sessao?: number | null;
 }
 

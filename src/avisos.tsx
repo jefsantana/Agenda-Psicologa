@@ -80,7 +80,7 @@ export function LigarAvisos({ repo }: { repo: Repo }) {
       <span style={{ fontSize: 22 }}>🔔</span>
       <span className="cresce coluna" style={{ gap: 2 }}>
         <strong>{estado === 'ligando' ? 'Ligando…' : 'Ligar avisos no celular'}</strong>
-        <span className="detalhe">1 hora antes de cada sessão, a agenda às 7h, pacote fechado e sessão sem lançar às 20h.</span>
+        <span className="detalhe">1 hora antes de cada sessão, a agenda às 7h e sessão sem lançar às 20h.</span>
         {erro && <span className="detalhe txt-erro">{erro}</span>}
       </span>
     </button>

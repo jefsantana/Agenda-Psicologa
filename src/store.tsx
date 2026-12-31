@@ -14,7 +14,7 @@ interface Dados {
   convenios: Convenio[];
   paciente: (id: string) => Paciente | undefined;
   convenio: (id: string | null | undefined) => Convenio | undefined;
-  /** Pacotes (particular) e sessões de convênio. */
+  /** Cada sessão cobrada, particular ou convênio. */
   cobrancas: Cobranca[];
   pacoteDe: (atendimentoId: string) => NoPacote | undefined;
   /** Quanto a cliente deve (só o que já dá para receber). */
@@ -208,8 +208,7 @@ export function DadosProvider({ repo: repoBase, children }: { repo: Repo; childr
   const cob = useMemo(() => montarCobrancas(atendimentos), [atendimentos]);
   const devendo = useMemo(() => {
     const m = new Map<string, number>();
-    // Falta receber: toda sessão lançada e ainda não paga, também a de pacote em andamento.
-    // O aviso de cobrar o particular continua só na 4ª sessão (paraReceber).
+    // Falta receber: toda sessão lançada e ainda não paga.
     cob.lista.forEach((c) => {
       const v = naoPago(c);
       if (v > 0) m.set(c.paciente_id, (m.get(c.paciente_id) ?? 0) + v);
@@ -304,7 +303,7 @@ export async function lancar(repo: Repo, l: Lancar): Promise<void> {
         return;
       case 'ok':
         if (l.valor === null) throw new Error('Informe o valor da sessão.');
-        // O pagamento é marcado em Recebimentos, quando o pacote fecha (ou o convênio paga).
+        // O pagamento é marcado em Recebimentos, sessão a sessão.
         await salvar(id0, 'realizado', l.valor);
         return;
       case 'falta':
@@ -355,7 +354,7 @@ export async function lancarRapido(repo: Repo, a: Atendimento, valor: number, co
   await repo.salvarAtendimento({ id: a.id, paciente_id: a.paciente_id, inicio: a.inicio, fim: a.fim, tipo: a.tipo, status: 'realizado', valor, convenio_id: convenioId });
 }
 
-/** Marca (ou desmarca) como recebido todas as sessões de um pacote ou a sessão do convênio. */
+/** Marca (ou desmarca) como recebida a sessão. */
 export async function receber(repo: Repo, c: Cobranca, pagoEm: string | null, forma: string | null) {
   for (const a of c.sessoes) await repo.marcarPagamento(a.id, pagoEm, pagoEm ? forma : null);
 }

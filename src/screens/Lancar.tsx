@@ -3,7 +3,7 @@ import type { Atendimento, Paciente } from '../data/types';
 import { IcVoltar } from '../icones';
 import { voltar } from '../rotas';
 import { lancar, mudarHorario, mudarTipo, useDados, type Resultado } from '../store';
-import { atrasada, brl, lerValor, valorCampo, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, paraReceber, pendente, primeiroNome, seEncostam, somarDias, TAMANHO_PACOTE, valorDaCliente } from '../util';
+import { atrasada, brl, lerValor, valorCampo, dataGrupo, deDiaISO, diaISO, hora, inicioDoDia, juntarDataHora, mesmoDia, pendente, primeiroNome, seEncostam, somarDias, SEMANAS_SEGUIDAS, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 /*
@@ -45,7 +45,7 @@ function TipoEscolha({ valor, mudar, desligado }: { valor: Tipo; mudar: (t: Tipo
 }
 
 export function Lancar({ q }: { q: URLSearchParams }) {
-  const { atendimentos, pacientes, paciente, convenio, cobrancas, repo, recarregar, carregando, quemEstaNoHorario, marcadasDe } = useDados();
+  const { atendimentos, pacientes, paciente, convenio, repo, recarregar, carregando, quemEstaNoHorario } = useDados();
   const at = q.get('at') ? atendimentos.find((a) => a.id === q.get('at')) ?? null : null;
   const hoje = new Date();
   const diaInicial = q.get('dia') ?? (at ? diaISO(new Date(at.inicio)) : diaISO(hoje));
@@ -148,7 +148,6 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     : null;
   const escolhida = pacienteId ? paciente(pacienteId) : undefined;
   const nome = escolhida ? primeiroNome(escolhida.nome) : '';
-  const conv = convenio(escolhida?.convenio_id);
   const futuro = deDiaISO(dia) > inicioDoDia(hoje);
   const valorNum = lerValor(valor);
 
@@ -212,16 +211,6 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     return null;
   });
   const temChoque = ocupadoPor.some(Boolean);
-
-  // Aviso (não trava): a cliente fica com mais de 4 sessões marcadas.
-  const jaMarcadas = pacienteId ? marcadasDe(pacienteId, modoQuando === 'reag' ? marcada?.id ?? null : null) : 0;
-  const ficaCom = jaMarcadas + linhasQuando.length;
-  const avisoMuitas =
-    ficaCom > TAMANHO_PACOTE && (modoQuando === 'agendar' || outros.length > 0)
-      ? jaMarcadas >= TAMANHO_PACOTE
-        ? `${nome} já tem ${jaMarcadas} sessões marcadas.`
-        : `Com estas, ${nome} fica com ${ficaCom} sessões marcadas.`
-      : null;
 
   async function salvar(res: Resultado, cobrar = true) {
     setErro(null);
@@ -331,15 +320,6 @@ export function Lancar({ q }: { q: URLSearchParams }) {
     setNovaHora(base.hora);
     setOutros([]);
     setPasso('quando');
-  }
-
-  // Pacote da cliente agora (depois de salvar).
-  let pacoteTxt = '';
-  if (escolhida && !conv && feito && ['ok', 'falta'].includes(feito.res)) {
-    const aberto = cobrancas.find((c) => c.paciente_id === escolhida.id && c.tipo === 'pacote' && !c.fechada);
-    const pronto = cobrancas.find((c) => c.paciente_id === escolhida.id && c.tipo === 'pacote' && paraReceber(c));
-    if (aberto) pacoteTxt = `${nome} já fez ${aberto.sessoes.length} de ${TAMANHO_PACOTE} sessões.`;
-    else if (pronto) pacoteTxt = `${nome} fez as ${TAMANHO_PACOTE} sessões! Já pode receber ${brl(pronto.valor)}.`;
   }
 
   // Sessão marcada que ainda não começou: só dá para mudar o dia.
@@ -646,19 +626,9 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           {modoQuando === 'agendar' && (
             <div className="dois" style={{ gap: 8 }}>
               <button type="button" className="chip press" onClick={() => maisDias(1)}>+ Adicionar dia</button>
-              {linhasQuando.length < TAMANHO_PACOTE && (
-                <button type="button" className="chip press" onClick={() => maisDias(TAMANHO_PACOTE - linhasQuando.length)}>+ {TAMANHO_PACOTE} semanas seguidas</button>
+              {linhasQuando.length < SEMANAS_SEGUIDAS && (
+                <button type="button" className="chip press" onClick={() => maisDias(SEMANAS_SEGUIDAS - linhasQuando.length)}>+ {SEMANAS_SEGUIDAS} semanas seguidas</button>
               )}
-            </div>
-          )}
-
-          {avisoMuitas && !temChoque && (
-            <div className="aviso-pacote" role="status">
-              <span style={{ fontSize: 22 }}>⚠️</span>
-              <div>
-                <strong>{avisoMuitas}</strong>
-                <div className="detalhe">Se quiser, pode marcar mesmo assim.</div>
-              </div>
             </div>
           )}
 
@@ -670,7 +640,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
           )}
 
           <button type="button" className={passadoSemSessao ? 'grande-btn press' : 'grande-btn roxo press'} disabled={salvando || temChoque} onClick={() => (precisaAtencao ? setAtencao('marcar') : salvar(modoQuando))} style={{ marginTop: 8 }}>
-            <span>{temChoque && !passadoSemSessao ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : avisoMuitas ? 'Marcar mesmo assim' : outros.length ? `Marcar ${outros.length + 1} sessões` : passadoSemSessao ? 'Só marcar, sem lançar' : 'Marcar'}</span>
+            <span>{temChoque && !passadoSemSessao ? 'Troque o horário ocupado' : salvando ? 'Salvando…' : outros.length ? `Marcar ${outros.length + 1} sessões` : passadoSemSessao ? 'Só marcar, sem lançar' : 'Marcar'}</span>
           </button>
 
           {atencao && (
@@ -713,7 +683,6 @@ export function Lancar({ q }: { q: URLSearchParams }) {
         <section className="coluna" style={{ gap: 14, alignItems: 'stretch' }}>
           <div className="feito-icone">✓</div>
           <p className="feito-txt">{feito.texto}</p>
-          {pacoteTxt && <p className="feito-pacote">{pacoteTxt}</p>}
           {feito.res === 'ok' && (
             <button type="button" className="grande-btn roxo empilhado press" onClick={marcarProxima} style={{ marginTop: 10 }}>
               <span>Marcar a próxima</span>

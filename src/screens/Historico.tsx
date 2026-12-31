@@ -3,12 +3,12 @@ import { Avatar, Pill, Voltar } from '../comum';
 import { IcMais, IcZap } from '../icones';
 import { ir } from '../rotas';
 import { useDados } from '../store';
-import { brl, dataGrupo, etiqueta, hora, linkWhatsApp, pendente, proximaDaCliente, TAMANHO_PACOTE } from '../util';
+import { brl, dataGrupo, etiqueta, hora, linkWhatsApp, pendente, proximaDaCliente, valorDaCliente } from '../util';
 import { NovaCliente } from './NovaCliente';
 
 
 export function Historico({ id }: { id: string }) {
-  const { paciente, atendimentos, carregando, convenio, cobrancas, deveDe, pacoteDe, repo } = useDados();
+  const { paciente, atendimentos, carregando, convenio, deveDe, pacoteDe, repo } = useDados();
   const [editar, setEditar] = useState(false);
   const [arquivando, setArquivando] = useState(false);
   const [erroArq, setErroArq] = useState<string | null>(null);
@@ -33,13 +33,10 @@ export function Historico({ id }: { id: string }) {
   const faltas = dela.filter((a) => a.status === 'falta').length;
   const deve = deveDe(id);
   const conv = convenio(p.convenio_id);
-  const aberto = !conv ? cobrancas.find((c) => c.paciente_id === id && c.tipo === 'pacote' && !c.fechada) : undefined;
-  const fechadoSemPagar = !conv && !aberto?.sessoes.length && cobrancas.some((c) => c.paciente_id === id && c.tipo === 'pacote' && c.fechada && !c.paga);
+  const valorP = !conv ? valorDaCliente(p, undefined, atendimentos) : null;
   const tipoTxt = conv
     ? (/^conv[êe]nio/i.test(conv.nome) ? conv.nome : `Convênio ${conv.nome}`) + (conv.valor_sessao != null ? ` · ${brl(conv.valor_sessao)} por sessão` : '')
-    : fechadoSemPagar
-      ? `Particular · fez as ${TAMANHO_PACOTE} sessões do pacote`
-      : `Particular · ${aberto?.sessoes.length ?? 0} de ${TAMANHO_PACOTE} sessões feitas`;
+    : `Particular${valorP ? ` · ${brl(valorP)} por sessão` : ''}`;
   const zap = linkWhatsApp(p, proxima);
 
   const lista = passadas;

@@ -39,13 +39,13 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/ficha.png" alt="Ficha da cliente" width="230"><br><b>Ficha da cliente</b><br>Valor, próximas sessões e histórico</td>
-    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>O que cobrar e os pacotes em andamento</td>
+    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>Cada sessão a receber</td>
     <td align="center"><img src="docs/telas/mes.png" alt="Tela Resumo do mês" width="230"><br><b>Resumo do mês</b><br>O total por tipo de cliente</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/convenios.png" alt="Tela Convênios" width="230"><br><b>Convênios</b><br>O valor de cada convênio</td>
     <td align="center"><img src="docs/telas/entrada.png" alt="Tela de entrada" width="230"><br><b>Entrada</b><br>Só a conta da profissional entra</td>
-    <td align="center" valign="middle"><b>Avisos no celular</b><br>Sessão chegando, agenda do dia e pacote fechado</td>
+    <td align="center" valign="middle"><b>Avisos no celular</b><br>Sessão chegando e agenda do dia</td>
   </tr>
 </table>
 
@@ -55,9 +55,9 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 
 - **Agenda:** semana das 7h às 21h, horários livres e trava de 45 minutos por sessão.
 - **Lançar:** Atendido, Faltou ou Mudou o dia, com aviso de lançamento atrasado.
-- **Receber:** pacote de 4 sessões no particular, convênio sessão a sessão.
+- **Receber:** cada sessão cobrada por si, no particular e no convênio.
 - **Clientes:** busca pelo nome, arquivar quem parou de vir e resumo do mês.
-- **Avisos no celular:** sessão chegando, agenda do dia e pacote fechado.
+- **Avisos no celular:** sessão chegando, agenda do dia e sessão sem lançar.
 
 <details>
 <summary><b>Tecnologia e como funciona por dentro</b></summary>
@@ -74,13 +74,12 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 - Cada sessão dura 45 minutos. O app e o banco não deixam marcar outra pessoa
   dentro desse tempo (regra `atendimentos_sem_conflito`, com `fim_da_sessao()`).
   Falta e dia mudado liberam o horário.
-- Particular: pacote de 4 sessões. Recebe depois da 4ª. Falta cobrada conta no
-  pacote; falta sem cobrança não conta.
+- Particular: sessão avulsa. Cada sessão atendida, ou falta cobrada, já pode
+  ser recebida. O valor vem do "Valor por sessão" e pode ser trocado ao lançar.
 - Convênio: cobra sessão a sessão, com o valor cadastrado do convênio. Quando
   esse valor muda, as sessões lançadas e ainda a receber passam para o valor
   novo; as já recebidas ficam como estão.
-- Falta receber: soma toda sessão lançada e ainda não paga, também as do pacote
-  em andamento. O aviso de cobrar o particular só aparece na 4ª sessão.
+- Falta receber: soma toda sessão lançada e ainda não paga.
 - Valor da sessão: vem do convênio ou do "Valor por sessão" da cliente
   particular; sem isso, usa o da última sessão.
 - Sessão futura só aceita Mudou o dia. Atendido e Faltou aparecem 15 minutos
@@ -90,7 +89,6 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 - Lançar ou marcar num dia ou horário que já passou pede confirmação antes de salvar.
 - Os horários livres consideram 7h às 21h e os 45 minutos de cada sessão
   marcada; falta e dia mudado não ocupam horário.
-- O app avisa, sem travar, quando a cliente fica com mais de 4 sessões marcadas.
 - Na falta, ela escolhe se cobra. A busca pelo nome não liga para acento.
 - Cliente arquivada sai da lista e o histórico fica guardado.
 - Um toque no horário vazio da agenda marca a sessão, presencial ou online.
@@ -106,7 +104,6 @@ dia = `remarcar` (e uma sessão nova `agendado` no dia novo, ligada em
 | --- | --- | --- |
 | Sessão chegando | 1 hora antes | A sessão |
 | Agenda do dia | A partir das 7h | Hoje |
-| Pacote fechado | Quando a 4ª sessão é lançada | Receber |
 | Sessão sem lançar | Às 20h | Hoje |
 
 A função `avisos` (`supabase/functions/avisos`) roda a cada 5 minutos pelo

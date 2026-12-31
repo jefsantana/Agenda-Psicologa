@@ -3,7 +3,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
-const TAMANHO_PACOTE = 4;
 const ATIVOS = ['agendado', 'aguardando', 'confirmado'];
 const OFFSET_MS = 3 * 3600_000; // São Paulo: UTC-3, sem horário de verão.
 
@@ -26,7 +25,6 @@ const local = (iso: string | number) => new Date(new Date(iso).getTime() - OFFSE
 const horaFala = (iso: string) => { const d = local(iso); const m = d.getUTCMinutes(); return `${d.getUTCHours()}h${m ? pad(m) : ''}`; };
 const diaSP = (ms: number) => local(ms).toISOString().slice(0, 10);
 const primeiro = (n: string | undefined) => (n ?? 'Cliente').trim().split(/\s+/)[0];
-const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const lanc = (l: Linha) => (Array.isArray(l.lancamentos) ? l.lancamentos[0] : l.lancamentos) ?? null;
 
 async function segredos() {
@@ -91,11 +89,6 @@ Deno.serve(async (req) => {
     const todas = (data ?? []) as unknown as Linha[];
     const feitos: string[] = [];
 
-    // Quantas sessões cobradas a cliente particular já tem no pacote aberto.
-    const cobradas = todas.filter((a) => !a.convenio_id && lanc(a)).sort((x, y) => x.inicio.localeCompare(y.inicio));
-    const noPacote = new Map<string, number>();
-    for (const a of cobradas) noPacote.set(a.paciente_id, ((noPacote.get(a.paciente_id) ?? 0) + 1) % TAMANHO_PACOTE);
-
     // 1. Sessão chegando: 1 hora antes. Tocar abre a sessão.
     for (const a of todas) {
       const falta = new Date(a.inicio).getTime() - agora;
@@ -104,7 +97,7 @@ Deno.serve(async (req) => {
         const quando = min >= 55 ? 'Começa em 1 hora' : `Começa em ${min} min`;
         const tipo = a.convenio_id
           ? (a.convenios?.nome ?? 'Convênio')
-          : `Particular, ${(noPacote.get(a.paciente_id) ?? 0) + 1}ª sessão do pacote`;
+          : 'Particular';
         if (await enviar(`chegando:${a.id}`, `Sessão com ${primeiro(a.pacientes?.nome)} às ${horaFala(a.inicio)}`, `${quando} · ${tipo}`, `#/lancar?at=${a.id}`)) feitos.push('chegando');
       }
     }
@@ -117,24 +110,7 @@ Deno.serve(async (req) => {
       if (await enviar(`dia:${hoje}`, `Hoje: ${n} ${n === 1 ? 'sessão' : 'sessões'}`, lista)) feitos.push('dia');
     }
 
-    // 3. Pacote fechado: quando a 4ª sessão é lançada.
-    const aberto = new Map<string, Linha[]>();
-    for (const a of cobradas) {
-      const p = aberto.get(a.paciente_id) ?? [];
-      p.push(a);
-      aberto.set(a.paciente_id, p);
-      if (p.length < TAMANHO_PACOTE) continue;
-      aberto.delete(a.paciente_id);
-      const ls = p.map((x) => lanc(x)!);
-      const pago = ls.every((l) => l.pago_em);
-      const recente = Math.max(...ls.map((l) => new Date(l.created_at).getTime())) > agora - 86400_000;
-      if (!pago && recente) {
-        const total = ls.reduce((t, l) => t + Number(l.valor), 0);
-        if (await enviar(`pacote:${a.id}`, `${primeiro(a.pacientes?.nome)} fez as 4 sessões`, `Pacote fechado. Já pode receber ${brl(total)}.`, '#/recebimentos')) feitos.push('pacote');
-      }
-    }
-
-    // 4. Sessão sem lançar: às 20:00.
+    // 3. Sessão sem lançar: às 20:00.
     if (horaLocal >= 20) {
       const sobrou = doDia.filter((a) => new Date(a.inicio).getTime() < agora);
       if (sobrou.length) {
