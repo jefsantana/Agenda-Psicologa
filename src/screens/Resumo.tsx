@@ -38,7 +38,7 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
     const convId = a.convenio_id ?? p?.convenio_id ?? null;
     const chave = convId ?? 'particular';
     const g = grupos.get(chave) ?? { nome: convId ? convenio(convId)?.nome ?? 'Convênio' : 'Particular', sessoes: 0, faltas: 0, valor: 0, clientes: new Map() };
-    const l = g.clientes.get(a.paciente_id) ?? { nome: p?.nome ?? 'Cliente', sessoes: 0, faltas: 0, valor: 0 };
+    const l = g.clientes.get(a.paciente_id) ?? { nome: p?.nome ?? 'Paciente', sessoes: 0, faltas: 0, valor: 0 };
     const v = a.lancamento?.valor ?? a.valor ?? 0;
     if (a.status === 'realizado') { g.sessoes++; l.sessoes++; } else { g.faltas++; l.faltas++; }
     g.valor += v; l.valor += v;
@@ -90,7 +90,7 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
         <div className="tres">
           <div className="mini"><strong>{sessoes}</strong><span>sessões feitas</span></div>
           <div className="mini"><strong>{faltas}</strong><span>{faltas === 1 ? 'falta' : 'faltas'}</span></div>
-          <div className="mini"><strong>{clientes}</strong><span>{clientes === 1 ? 'cliente' : 'clientes'}</span></div>
+          <div className="mini"><strong>{clientes}</strong><span>{clientes === 1 ? 'paciente' : 'pacientes'}</span></div>
         </div>
 
         {listaGrupos.map((g) => (

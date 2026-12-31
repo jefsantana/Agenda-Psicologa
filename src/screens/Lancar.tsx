@@ -398,7 +398,7 @@ export function Lancar({ q }: { q: URLSearchParams }) {
 
       {passo === 'quem' && (
         <section className="coluna" style={{ gap: 12 }}>
-          <input className="busca" type="search" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente pelo nome" />
+          <input className="busca" type="search" placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar paciente pelo nome" />
           {termo && primeiras.length === 0 && resto.length === 0 && <p className="vazio">Ninguém com esse nome. Toque em Nova pessoa para cadastrar.</p>}
           {primeiras.map(({ p, h }) => (
             <button key={p.id} type="button" className="grande-btn press" onClick={() => escolher(p)}>

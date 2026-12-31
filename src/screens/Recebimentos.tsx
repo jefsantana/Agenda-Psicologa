@@ -61,7 +61,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
   const origem = (c: Cobranca) =>
     c.tipo === 'convenio' ? (convenio(c.convenio_id)?.nome ?? '').replace(/^conv[eê]nio\s+/i, '') || 'Convênio' : 'Particular';
   const quando = (c: Cobranca) => `${c.sessoes[0]?.status === 'falta' ? 'Falta de ' : ''}${diaMes(c.data)}`;
-  const nomeDe = (c: Cobranca) => paciente(c.paciente_id)?.nome ?? 'Cliente';
+  const nomeDe = (c: Cobranca) => paciente(c.paciente_id)?.nome ?? 'Paciente';
 
   /** Particular primeiro, depois um quadro por convênio; dentro, clientes em ordem alfabética. */
   function agrupar(lista: Cobranca[]) {
@@ -124,7 +124,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                 <div className="entre quadro-tit">
                   <span className="cresce coluna" style={{ gap: 0, minWidth: 0 }}>
                     <h3>{g.nome}</h3>
-                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'cliente' : 'clientes'}</span>
+                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'paciente' : 'pacientes'}</span>
                   </span>
                   <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
                     <strong className="valor txt-roxo">{brl(total)}</strong>
@@ -161,7 +161,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                 <div className="entre quadro-tit">
                   <span className="cresce coluna" style={{ gap: 0, minWidth: 0 }}>
                     <h3>{g.nome}</h3>
-                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'cliente' : 'clientes'}</span>
+                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'paciente' : 'pacientes'}</span>
                   </span>
                   <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
                     <strong className="valor">{brl(total)}</strong>
@@ -196,7 +196,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
       {escolher && (
         <div className="folha-fundo" onClick={() => !ocupado && setEscolher(null)}>
           <div className="folha" role="dialog" aria-modal="true" aria-label="Como recebeu" onClick={(e) => e.stopPropagation()}>
-            <h2 className="titulo-m">Recebeu de {paciente(escolher.paciente_id)?.nome ?? 'Cliente'}?</h2>
+            <h2 className="titulo-m">Recebeu de {paciente(escolher.paciente_id)?.nome ?? 'Paciente'}?</h2>
             <p className="sub">{titulo(escolher)} · {brl(escolher.valor)}. Como foi pago?</p>
             {erro && <p className="erro-msg">{erro}</p>}
             {(['pix', 'dinheiro', 'cartao'] as const).map((f) => (

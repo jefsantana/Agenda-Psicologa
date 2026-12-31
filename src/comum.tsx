@@ -39,7 +39,7 @@ export function Menu({ ativo }: { ativo: 'hoje' | 'agenda' | 'clientes' | 'receb
     <nav className="menu" aria-label="Menu">
       {it('hoje', 'Hoje', <IcHoje />)}
       {it('agenda', 'Agenda', <IcAgenda />)}
-      {it('clientes', 'Clientes', <IcClientes />)}
+      {it('clientes', 'Pacientes', <IcClientes />)}
       {it('recebimentos', 'Receber', <IcReceb />)}
       {it('mes', 'Mês', <IcMes />)}
     </nav>

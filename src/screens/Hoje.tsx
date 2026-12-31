@@ -65,7 +65,7 @@ export function Hoje({ nome }: { nome: string }) {
       await mudarHorario(repo, a, nDia, nHora);
       await recarregar();
       setMudando(null);
-      setAviso(`Sessão de ${primeiroNome(paciente(a.paciente_id)?.nome ?? 'Cliente')} mudou para ${dataGrupo(deDiaISO(nDia))} às ${nHora}.`);
+      setAviso(`Sessão de ${primeiroNome(paciente(a.paciente_id)?.nome ?? 'Paciente')} mudou para ${dataGrupo(deDiaISO(nDia))} às ${nHora}.`);
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
     } finally {
@@ -150,7 +150,7 @@ export function Hoje({ nome }: { nome: string }) {
             <span className="detalhe">Já passaram e ainda não foram lançadas. Toque para lançar.</span>
             {atrasadasAntes.slice(0, 3).map((a) => (
               <button key={a.id} type="button" className="atrasado-linha press" onClick={() => ir(`lancar?at=${a.id}`)}>
-                <span>{primeiroNome(paciente(a.paciente_id)?.nome ?? 'Cliente')}</span>
+                <span>{primeiroNome(paciente(a.paciente_id)?.nome ?? 'Paciente')}</span>
                 <small>{diaMes(a.inicio)} às {hora(a.inicio)}</small>
               </button>
             ))}
@@ -165,7 +165,7 @@ export function Hoje({ nome }: { nome: string }) {
         <section className="coluna" style={{ gap: 6 }}>
           {doDia.map((a) => {
             const p = paciente(a.paciente_id);
-            const nomeP = p?.nome ?? 'Cliente';
+            const nomeP = p?.nome ?? 'Paciente';
             const et = etiqueta(a, a.status === 'remarcar' ? proximaDaCliente(a, atendimentos) : null, pacoteDe(a.id));
             if (foco && a.id === foco.id) {
               const v = valorDaSessao(a.paciente_id);

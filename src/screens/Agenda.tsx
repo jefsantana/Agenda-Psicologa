@@ -158,7 +158,7 @@ export function Agenda({ diaSel }: { diaSel: string | null }) {
                       const hr = hora(a.inicio);
                       return (
                         <button key={a.id} type="button" className={'grade-sessao ' + tom(a)} onClick={() => ir(`lancar?at=${a.id}`)}>
-                          <span className="gs-nome">{primeiroNome(p?.nome ?? 'Cliente')}</span>
+                          <span className="gs-nome">{primeiroNome(p?.nome ?? 'Paciente')}</span>
                           {!hr.endsWith(':00') && <small>{hr}</small>}
                           {a.tipo === 'online' && <small>online</small>}
                         </button>

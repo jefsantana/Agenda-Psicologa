@@ -9,7 +9,7 @@
 Sessões, horários livres, faltas e o que falta receber, num app que instala no Android e no iPhone.
 
 [**Ver a demonstração**](https://jefsantana.github.io/Agenda-Psicologa/demo/)
-<br><sub>Sem conta, com clientes fictícios.</sub>
+<br><sub>Sem conta, com pacientes fictícios.</sub>
 
 ![React 18](https://img.shields.io/badge/React-18-820AD1?logo=react&logoColor=white)
 ![Vite 6](https://img.shields.io/badge/Vite-6-820AD1?logo=vite&logoColor=white)
@@ -35,12 +35,12 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
   <tr>
     <td align="center"><img src="docs/telas/lancar.png" alt="Tela Lançar" width="230"><br><b>Lançar</b><br>Atendido ou Faltou</td>
     <td align="center"><img src="docs/telas/atencao.png" alt="Aviso de atenção" width="230"><br><b>Atenção</b><br>Confere antes de lançar o que já passou</td>
-    <td align="center"><img src="docs/telas/clientes.png" alt="Tela Clientes" width="230"><br><b>Clientes</b><br>Particular e convênio, com busca</td>
+    <td align="center"><img src="docs/telas/clientes.png" alt="Tela Pacientes" width="230"><br><b>Pacientes</b><br>Por convênio, com a próxima sessão</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/telas/ficha.png" alt="Ficha do cliente" width="230"><br><b>Ficha do cliente</b><br>Valor, próximas sessões e histórico</td>
-    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>Cada sessão a receber</td>
-    <td align="center"><img src="docs/telas/mes.png" alt="Tela Resumo do mês" width="230"><br><b>Resumo do mês</b><br>O total por tipo de cliente</td>
+    <td align="center"><img src="docs/telas/ficha.png" alt="Ficha do paciente" width="230"><br><b>Ficha do paciente</b><br>Valor, próximas sessões e histórico</td>
+    <td align="center"><img src="docs/telas/receber.png" alt="Tela Receber" width="230"><br><b>Receber</b><br>Separado por convênio</td>
+    <td align="center"><img src="docs/telas/mes.png" alt="Tela Resumo do mês" width="230"><br><b>Resumo do mês</b><br>O total por tipo de paciente</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/telas/convenios.png" alt="Tela Convênios" width="230"><br><b>Convênios</b><br>O valor de cada convênio</td>
@@ -49,14 +49,14 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
   </tr>
 </table>
 
-<sub>Imagens da demonstração, com clientes fictícios.</sub>
+<sub>Imagens da demonstração, com pacientes fictícios.</sub>
 
 ## O que ele faz
 
 - **Agenda:** semana das 7h às 21h, horários livres e trava de 45 minutos por sessão.
 - **Lançar:** Atendido, Faltou ou Mudou o dia, com aviso de lançamento atrasado.
-- **Receber:** cada sessão cobrada por si, no particular e no convênio.
-- **Clientes:** busca pelo nome, arquivar quem parou de vir e resumo do mês.
+- **Receber:** um quadro para o particular e um por convênio, cada sessão com o seu botão Recebi.
+- **Pacientes:** um quadro por convênio com a próxima sessão de cada um, busca pelo nome e arquivar quem parou de vir.
 - **Avisos no celular:** sessão chegando, agenda do dia e sessão sem lançar.
 
 <details>
@@ -80,7 +80,7 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
   esse valor muda, as sessões lançadas e ainda a receber passam para o valor
   novo; as já recebidas ficam como estão.
 - Falta receber: soma toda sessão lançada e ainda não paga.
-- Valor da sessão: vem do convênio ou do "Valor por sessão" do cliente
+- Valor da sessão: vem do convênio ou do "Valor por sessão" do paciente
   particular; sem isso, usa o da última sessão.
 - Sessão futura só aceita Mudou o dia. Atendido e Faltou aparecem 15 minutos
   antes do horário.
@@ -90,7 +90,7 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 - Os horários livres consideram 7h às 21h e os 45 minutos de cada sessão
   marcada; falta e dia mudado não ocupam horário.
 - Na falta, ela escolhe se cobra. A busca pelo nome não liga para acento.
-- Cliente arquivado sai da lista e o histórico fica guardado.
+- Paciente arquivado sai da lista e o histórico fica guardado.
 - Um toque no horário vazio da agenda marca a sessão, presencial ou online.
 - Lançou por engano: um botão apaga a sessão, o valor e o pagamento, sem deixar registro.
 
@@ -120,12 +120,12 @@ fica desligado.
 
 | Tabela / função | Para quê |
 | --- | --- |
-| `pacientes` | Clientes (`ativo` marca quem foi arquivado) |
+| `pacientes` | Pacientes (`ativo` marca quem foi arquivado) |
 | `atendimentos` | Cada sessão: dia, hora, situação e se é presencial ou online |
 | `remarcacoes` | Liga a sessão que mudou de dia à sessão nova |
 | `lancamentos` | O valor cobrado e se já foi pago |
 | `convenios` | Convênios e o valor por sessão |
-| `cliente_valores` | Valor por sessão do cliente particular |
+| `cliente_valores` | Valor por sessão do paciente particular |
 | `perfis_profissional` | Quem pode entrar |
 | `push_inscricoes`, `push_enviados` | Celulares com avisos ligados e avisos já mandados |
 | `salvar_atendimento()` | Grava a sessão e a cobrança juntas |

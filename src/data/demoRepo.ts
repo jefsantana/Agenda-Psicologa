@@ -134,7 +134,7 @@ export function criarDemoRepo(): Repo {
       const b = carregar();
       if (p.id) {
         const x = b.pacientes.find((y) => y.id === p.id);
-        if (!x) throw new Error('Cliente não encontrada.');
+        if (!x) throw new Error('Paciente não encontrado.');
         x.nome = p.nome;
         x.convenio_id = p.convenio_id;
         if (p.valor_sessao !== undefined) x.valor_sessao = p.valor_sessao;

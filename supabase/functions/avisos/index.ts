@@ -24,7 +24,7 @@ const local = (iso: string | number) => new Date(new Date(iso).getTime() - OFFSE
 // Hora do jeito que se fala: 9h, 14h30.
 const horaFala = (iso: string) => { const d = local(iso); const m = d.getUTCMinutes(); return `${d.getUTCHours()}h${m ? pad(m) : ''}`; };
 const diaSP = (ms: number) => local(ms).toISOString().slice(0, 10);
-const primeiro = (n: string | undefined) => (n ?? 'Cliente').trim().split(/\s+/)[0];
+const primeiro = (n: string | undefined) => (n ?? 'Paciente').trim().split(/\s+/)[0];
 const lanc = (l: Linha) => (Array.isArray(l.lancamentos) ? l.lancamentos[0] : l.lancamentos) ?? null;
 
 async function segredos() {

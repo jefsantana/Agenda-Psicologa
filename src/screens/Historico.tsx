@@ -18,7 +18,7 @@ export function Historico({ id }: { id: string }) {
     return (
       <main className="tela">
         <Voltar padrao="clientes" />
-        <p className="vazio">{carregando ? 'Carregando…' : 'Cliente não encontrada.'}</p>
+        <p className="vazio">{carregando ? 'Carregando…' : 'Paciente não encontrado.'}</p>
       </main>
     );
   }
@@ -73,7 +73,7 @@ export function Historico({ id }: { id: string }) {
 
       {!p.ativo && (
         <div className="aviso-arquivada" role="status">
-          <strong>Cliente arquivado</strong>
+          <strong>Paciente arquivado</strong>
           <span className="detalhe">Não aparece na lista principal nem no Lançar. O histórico continua aqui.</span>
           {futuras.length > 0 && (
             <span className="detalhe txt-erro">
@@ -151,7 +151,7 @@ export function Historico({ id }: { id: string }) {
 
       {p.ativo && (
         <button type="button" className="btn claro press" disabled={arquivando} onClick={() => arquivar(true)}>
-          Arquivar cliente (parou de vir)
+          Arquivar paciente (parou de vir)
         </button>
       )}
       {erroArq && <p className="erro-msg" role="alert">{erroArq}</p>}
