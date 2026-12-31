@@ -59,28 +59,20 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
   };
 
   const origem = (c: Cobranca) =>
-    c.tipo === 'convenio' ? (convenio(c.convenio_id)?.nome ?? '').replace(/^conv[eê]nio\s+/i, '') || 'Convênio' : 'Particular';
-  const quando = (c: Cobranca) => `${c.sessoes[0]?.status === 'falta' ? 'Falta de ' : ''}${diaMes(c.data)}`;
+    c.tipo === 'convenio' ? convenio(c.convenio_id)?.nome ?? 'Convênio' : 'Particular';
   const nomeDe = (c: Cobranca) => paciente(c.paciente_id)?.nome ?? 'Paciente';
 
-  /** Particular primeiro, depois um quadro por convênio; dentro, clientes em ordem alfabética. */
+  /** Particular primeiro, depois um grupo por convênio; dentro, pacientes em ordem alfabética e, do mesmo paciente, por data. */
   function agrupar(lista: Cobranca[]) {
-    const g = new Map<string, Map<string, Cobranca[]>>();
-    lista.forEach((c) => {
-      const o = origem(c);
-      const porCliente = g.get(o) ?? new Map<string, Cobranca[]>();
-      porCliente.set(c.paciente_id, [...(porCliente.get(c.paciente_id) ?? []), c]);
-      g.set(o, porCliente);
-    });
+    const g = new Map<string, Cobranca[]>();
+    lista.forEach((c) => g.set(origem(c), [...(g.get(origem(c)) ?? []), c]));
     return [...g.entries()]
       .sort(([a], [b]) => (a === 'Particular' ? -1 : b === 'Particular' ? 1 : a.localeCompare(b, 'pt-BR')))
-      .map(([nome, porCliente]) => ({
+      .map(([nome, cs]) => ({
         nome,
-        clientes: [...porCliente.values()].map((cs) => [...cs].sort((a, b) => a.data.localeCompare(b.data))).sort((a, b) => nomeDe(a[0]).localeCompare(nomeDe(b[0]), 'pt-BR')),
+        cobrancas: [...cs].sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt-BR') || a.data.localeCompare(b.data)),
       }));
   }
-  const gruposAbertos = agrupar(abertos);
-  const gruposRecebidos = agrupar(recebidas);
 
   async function marcar(c: Cobranca, forma: string | null) {
     setOcupado(true);
@@ -112,84 +104,70 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
         {erro && <p className="erro-msg">{erro}</p>}
         {carregando && <div className="vazio">Carregando…</div>}
 
-        <section className="coluna" style={{ gap: 12 }}>
+        <section className="coluna" style={{ gap: 8 }}>
           <h2 className="rotulo">Já pode receber</h2>
           {abertos.length === 0 && !carregando && (
             <p className="nota">Nada a receber. Cada sessão atendida aparece aqui até ser marcada como recebida.</p>
           )}
-          {gruposAbertos.map((g) => {
-            const total = g.clientes.flat().reduce((t, c) => t + naoPago(c), 0);
-            return (
-              <section key={g.nome} className="card-bloco coluna quadro-rec">
-                <div className="entre quadro-tit">
-                  <span className="cresce coluna" style={{ gap: 0, minWidth: 0 }}>
-                    <h3>{g.nome}</h3>
-                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'paciente' : 'pacientes'}</span>
-                  </span>
-                  <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
-                    <strong className="valor txt-roxo">{brl(total)}</strong>
-                    <span className="txt-cinza">a receber</span>
-                  </span>
-                </div>
-                {g.clientes.map((cs) => (
-                  <div key={cs[0].paciente_id} className="cliente-rec">
-                    <span className="nome">{nomeDe(cs[0])}</span>
-                    {cs.map((c) => (
-                      <div key={c.chave} className="entre sessao-rec">
-                        <span className="cresce">
-                          {quando(c)} · <strong className="valor">{brl(c.valor)}</strong>
-                        </span>
-                        <button type="button" className="btn prim press" onClick={() => setEscolher(c)} aria-label={`Recebi de ${nomeDe(c)}, ${quando(c)}`}>
-                          Recebi
-                        </button>
-                      </div>
-                    ))}
+          {agrupar(abertos).map((g) => (
+            <div key={g.nome} className="coluna" style={{ gap: 8 }}>
+              <div className="entre grupo-rec">
+                <h3>{g.nome}</h3>
+                <span className="valor"><strong className="txt-roxo">{brl(g.cobrancas.reduce((t, c) => t + naoPago(c), 0))}</strong> a receber</span>
+              </div>
+              {g.cobrancas.map((c) => {
+                const nomeP = nomeDe(c);
+                return (
+                  <div key={c.chave} className="aviso-pacote">
+                    <span className="cresce coluna" style={{ gap: 0 }}>
+                      <span style={{ fontWeight: 600 }}>{nomeP}</span>
+                      <span className="detalhe">{titulo(c)}</span>
+                      <strong>{brl(c.valor)}</strong>
+                    </span>
+                    <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 16px' }} onClick={() => setEscolher(c)}>
+                      Recebi
+                    </button>
                   </div>
-                ))}
-              </section>
-            );
-          })}
+                );
+              })}
+            </div>
+          ))}
         </section>
 
-        <section className="coluna" style={{ gap: 12 }}>
+        <section className="coluna" style={{ gap: 6 }}>
           <h2 className="rotulo">Recebido em {mesCapital(mes.getMonth()).toLowerCase()}</h2>
           {recebidas.length === 0 && !carregando && <p className="nota">Nada recebido neste mês.</p>}
-          {gruposRecebidos.map((g) => {
-            const total = g.clientes.flat().reduce((t, c) => t + c.valor, 0);
-            return (
-              <section key={g.nome} className="card-bloco coluna quadro-rec">
-                <div className="entre quadro-tit">
-                  <span className="cresce coluna" style={{ gap: 0, minWidth: 0 }}>
-                    <h3>{g.nome}</h3>
-                    <span className="txt-cinza">{g.clientes.length} {g.clientes.length === 1 ? 'paciente' : 'pacientes'}</span>
-                  </span>
-                  <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
-                    <strong className="valor">{brl(total)}</strong>
-                    <span className="txt-cinza">recebido</span>
-                  </span>
-                </div>
-                {g.clientes.map((cs) => (
-                  <div key={cs[0].paciente_id} className="cliente-rec">
-                    <span className="nome">{nomeDe(cs[0])}</span>
-                    {cs.map((c) => {
-                      const forma = c.sessoes[c.sessoes.length - 1].lancamento?.forma ?? null;
-                      return (
-                        <div key={c.chave} className="entre sessao-rec">
-                          <span className="cresce">
-                            {quando(c)} · <strong className="valor">{brl(c.valor)}</strong>
-                            {forma ? <span className="txt-cinza"> · {nomeForma(forma)}</span> : null}
-                          </span>
-                          <button type="button" className="btn link desfazer" disabled={ocupado} onClick={() => marcar(c, null)}>
-                            Desfazer
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ))}
-              </section>
-            );
-          })}
+          {agrupar(recebidas).map((g) => (
+            <div key={g.nome} className="coluna" style={{ gap: 6 }}>
+              <div className="entre grupo-rec">
+                <h3>{g.nome}</h3>
+                <span className="valor"><strong>{brl(g.cobrancas.reduce((t, c) => t + c.valor, 0))}</strong> recebido</span>
+              </div>
+              <div className="lista">
+                {g.cobrancas.map((c) => {
+                  const nomeP = nomeDe(c);
+                  const forma = c.sessoes[c.sessoes.length - 1].lancamento?.forma ?? null;
+                  return (
+                    <div key={c.chave} className="item">
+                      <span className="cresce coluna" style={{ gap: 0 }}>
+                        <span style={{ fontWeight: 500 }}>{nomeP}</span>
+                        <span className="detalhe">
+                          {titulo(c)}
+                          {forma ? ` · ${nomeForma(forma)}` : ''}
+                        </span>
+                      </span>
+                      <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
+                        <span style={{ fontWeight: 600 }}>{brl(c.valor)}</span>
+                        <button type="button" className="btn link" style={{ width: 'auto', height: 'auto', padding: 0, fontSize: 13 }} disabled={ocupado} onClick={() => marcar(c, null)}>
+                          Desfazer
+                        </button>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </section>
       </main>
 

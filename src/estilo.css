@@ -361,15 +361,7 @@ button.card { font: inherit; }
 .mudar-inline { background: #fff; color: var(--texto); border-radius: 16px; padding: 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
 .mudar-inline > strong { font-size: 15px; }
 
-/* Receber: um quadro por origem, clientes dentro */
-.quadro-rec { gap: 0; padding: 14px 16px 4px; }
-.quadro-tit { align-items: flex-start; padding-bottom: 8px; }
-.quadro-tit h3 { margin: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
-.quadro-tit .txt-cinza { font-size: 13px; }
-.quadro-tit strong { font-size: 17px; }
-.cliente-rec { border-top: 1px solid #EFEFEF; padding: 10px 0 6px; display: flex; flex-direction: column; gap: 2px; }
-.cliente-rec .nome { overflow-wrap: anywhere; }
-.sessao-rec { gap: 10px; min-height: 46px; font-size: 15px; }
-.sessao-rec .btn.prim { width: auto; height: 40px; min-height: 40px; min-width: 92px; padding: 0 16px; font-size: 15px; flex-shrink: 0; margin-bottom: 3px; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 0 #490B75, 0 5px 10px -4px rgba(73,11,117,.4); }
-.sessao-rec + .sessao-rec { margin-top: 2px; }
-.sessao-rec .desfazer { width: auto; height: 40px; min-height: 40px; padding: 0 4px; font-size: 14px; flex-shrink: 0; }
+/* Receber: um título por Particular e por convênio, com o total à direita */
+.grupo-rec { align-items: baseline; gap: 10px; margin-top: 6px; }
+.grupo-rec h3 { margin: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.grupo-rec .valor { font-size: 14px; color: var(--cinza); flex-shrink: 0; }
