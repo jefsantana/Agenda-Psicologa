@@ -54,6 +54,8 @@ h1, h2, p { margin: 0; }
 .rotulo { font-size: 15px; font-weight: 600; color: var(--cinza); }
 .linha { display: flex; align-items: center; gap: 10px; }
 .entre { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Valor em reais numa linha só, sem quebrar "R$" do número. */
+.valor { white-space: nowrap; flex-shrink: 0; }
 .coluna { display: flex; flex-direction: column; gap: 8px; }
 .cresce { flex: 1; min-width: 0; }
 .nome { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

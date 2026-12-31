@@ -97,7 +97,7 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
           <section key={g.nome} className="card-bloco coluna" style={{ gap: 10, padding: 16 }}>
             <div className="entre">
               <h2 className="rotulo" style={{ margin: 0 }}>{g.nome}</h2>
-              <strong style={{ fontSize: 18 }}>{brl(g.valor)}</strong>
+              <strong className="valor" style={{ fontSize: 18 }}>{brl(g.valor)}</strong>
             </div>
             <span className="txt-cinza" style={{ fontSize: 14, marginTop: -6 }}>{detalheGrupo(g)}</span>
             {[...g.clientes.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((c) => (
@@ -106,18 +106,25 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
                   <span>{c.nome}</span>
                   <small className="txt-cinza">{detalheGrupo(c)}</small>
                 </span>
-                <span style={{ fontWeight: 600 }}>{brl(c.valor)}</span>
+                <span className="valor" style={{ fontWeight: 600 }}>{brl(c.valor)}</span>
               </div>
             ))}
           </section>
         ))}
 
-        <section className="card-bloco entre" style={{ padding: 16, borderColor: 'var(--roxo)' }}>
-          <span className="coluna" style={{ gap: 0 }}>
-            <span className="rotulo">Total do mês</span>
-            <small className="txt-cinza">{listaGrupos.length ? listaGrupos.map((g) => `${g.nome} ${brl(g.valor)}`).join(' + ') : 'Nenhum atendimento lançado'}</small>
-          </span>
-          <strong style={{ fontSize: 24, color: 'var(--roxo)' }}>{brl(totalMes)}</strong>
+        <section className="card-bloco coluna" style={{ gap: 10, padding: 16, borderColor: 'var(--roxo)' }}>
+          <h2 className="rotulo" style={{ margin: 0 }}>Total do mês</h2>
+          {listaGrupos.length === 0 && <span className="txt-cinza" style={{ fontSize: 14 }}>Nenhum atendimento lançado</span>}
+          {listaGrupos.map((g) => (
+            <div key={g.nome} className="entre" style={{ fontSize: 15 }}>
+              <span className="cresce" style={{ minWidth: 0 }}>{g.nome}</span>
+              <span className="valor" style={{ fontWeight: 600 }}>{brl(g.valor)}</span>
+            </div>
+          ))}
+          <div className="entre" style={{ borderTop: '1px solid #EFEFEF', paddingTop: 10, marginTop: 2 }}>
+            <span style={{ fontWeight: 600 }}>Total</span>
+            <strong className="valor" style={{ fontSize: 24, color: 'var(--roxo)' }}>{brl(totalMes)}</strong>
+          </div>
         </section>
 
         <section className="card-bloco coluna" style={{ gap: 12, padding: 16 }}>
@@ -126,7 +133,7 @@ export function Resumo({ q, sair }: { q: URLSearchParams; sair: () => void }) {
             <div key={i} className="coluna" style={{ gap: 4 }}>
               <div className="entre" style={{ fontSize: 13 }}>
                 <span className="txt-cinza">Semana {i + 1}</span>
-                <span style={{ fontWeight: 600 }}>{brl(v)}</span>
+                <span className="valor" style={{ fontWeight: 600 }}>{brl(v)}</span>
               </div>
               <div className="barra"><div style={{ width: `${(v / maior) * 100}%` }} /></div>
             </div>
