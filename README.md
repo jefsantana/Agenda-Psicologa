@@ -93,6 +93,8 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 - O app avisa, sem travar, quando a cliente fica com mais de 4 sessões marcadas.
 - Na falta, ela escolhe se cobra. A busca pelo nome não liga para acento.
 - Cliente arquivada sai da lista e o histórico fica guardado.
+- Um toque no horário vazio da agenda marca a sessão, presencial ou online.
+- Lançou por engano: um botão apaga a sessão, o valor e o pagamento, sem deixar registro.
 
 Situação no app → no banco: Atendido = `realizado`, Faltou = `falta`, Mudou o
 dia = `remarcar` (e uma sessão nova `agendado` no dia novo, ligada em
