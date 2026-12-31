@@ -369,6 +369,6 @@ button.card { font: inherit; }
 .quadro-tit strong { font-size: 17px; }
 .cliente-rec { border-top: 1px solid #EFEFEF; padding: 10px 0 6px; display: flex; flex-direction: column; gap: 2px; }
 .cliente-rec .nome { overflow-wrap: anywhere; }
-.sessao-rec { gap: 10px; min-height: 48px; font-size: 14px; }
-.sessao-rec .btn.prim { width: auto; height: 40px; padding: 0 18px; flex-shrink: 0; }
+.sessao-rec { gap: 10px; min-height: 46px; font-size: 15px; }
+.sessao-rec .btn.prim { width: auto; height: 38px; min-width: 92px; padding: 0 16px; font-size: 15px; flex-shrink: 0; }
 .sessao-rec .desfazer { width: auto; height: 40px; padding: 0 4px; font-size: 13px; flex-shrink: 0; }

@@ -76,7 +76,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
       .sort(([a], [b]) => (a === 'Particular' ? -1 : b === 'Particular' ? 1 : a.localeCompare(b, 'pt-BR')))
       .map(([nome, porCliente]) => ({
         nome,
-        clientes: [...porCliente.values()].sort((a, b) => nomeDe(a[0]).localeCompare(nomeDe(b[0]), 'pt-BR')),
+        clientes: [...porCliente.values()].map((cs) => [...cs].sort((a, b) => a.data.localeCompare(b.data))).sort((a, b) => nomeDe(a[0]).localeCompare(nomeDe(b[0]), 'pt-BR')),
       }));
   }
   const gruposAbertos = agrupar(abertos);
