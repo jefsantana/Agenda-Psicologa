@@ -3,7 +3,7 @@ import { Menu } from '../comum';
 import { IcDir, IcEsq } from '../icones';
 import { receber, useDados } from '../store';
 import type { Atendimento } from '../data/types';
-import { brl, diaMes, mesCapital, naoPago, nomeForma, pad, paraReceber, type Cobranca } from '../util';
+import { brl, deDiaISO, diaISO, diaMes, mesCapital, naoPago, nomeForma, pad, paraReceber, somarDias, type Cobranca } from '../util';
 
 export function mesDe(q: URLSearchParams): Date {
   const m = q.get('mes');
@@ -40,9 +40,34 @@ const noMes = (iso: string, mes: Date) => {
   return d.getFullYear() === mes.getFullYear() && d.getMonth() === mes.getMonth();
 };
 
+/** Dia escolhido (YYYY-MM-DD) como instante salvo: hoje fica com a hora de agora;
+ *  outro dia fica ao meio-dia no horário do aparelho, para nunca cair no dia ou mês vizinho. */
+export function instanteDoDia(dia: string): string {
+  if (dia === diaISO(new Date())) return new Date().toISOString();
+  const d = deDiaISO(dia);
+  d.setHours(12, 0, 0, 0);
+  return d.toISOString();
+}
+const mesDoDia = (dia: string) => {
+  const d = deDiaISO(dia);
+  return `${mesCapital(d.getMonth()).toLowerCase()} de ${d.getFullYear()}`;
+};
+
 export function Recebimentos({ q }: { q: URLSearchParams }) {
   const { cobrancas, paciente, convenio, repo, recarregar, carregando, totalAReceber } = useDados();
   const [escolher, setEscolher] = useState<Cobranca | null>(null);
+  // Corrigir a data de algo já recebido (mantém a forma de pagamento).
+  const [corrigir, setCorrigir] = useState<Cobranca | null>(null);
+  const [dia, setDia] = useState(diaISO(new Date()));
+  const [outroDia, setOutroDia] = useState(false);
+  const hoje = diaISO(new Date());
+  const ontem = diaISO(somarDias(new Date(), -1));
+  const abrirRecebi = (c: Cobranca) => { setDia(hoje); setOutroDia(false); setErro(null); setEscolher(c); };
+  const abrirCorrigir = (c: Cobranca) => {
+    const d = diaISO(new Date(pagoEm(c) as string));
+    setDia(d); setOutroDia(d !== hoje && d !== ontem); setErro(null); setCorrigir(c);
+  };
+  const fechar = () => { setEscolher(null); setCorrigir(null); };
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const mes = mesDe(q);
@@ -74,13 +99,17 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
       }));
   }
 
-  async function marcar(c: Cobranca, forma: string | null) {
+  async function marcar(c: Cobranca, forma: string | null, manterData = false) {
+    if ((forma || manterData) && (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > hoje)) {
+      setErro('Escolha um dia até hoje.');
+      return;
+    }
     setOcupado(true);
     setErro(null);
     try {
-      await receber(repo, c, forma ? new Date().toISOString() : null, forma);
+      await receber(repo, c, forma || manterData ? instanteDoDia(dia) : null, forma);
       await recarregar();
-      setEscolher(null);
+      fechar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não consegui salvar.');
     } finally {
@@ -124,7 +153,7 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                       <span className="detalhe">{titulo(c)}</span>
                       <strong>{brl(c.valor)}</strong>
                     </span>
-                    <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 16px' }} onClick={() => setEscolher(c)}>
+                    <button type="button" className="btn prim press" style={{ width: 'auto', padding: '0 16px' }} onClick={() => abrirRecebi(c)}>
                       Recebi
                     </button>
                   </div>
@@ -155,6 +184,9 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
                           {titulo(c)}
                           {forma ? ` · ${nomeForma(forma)}` : ''}
                         </span>
+                        <button type="button" className="link-roxo" style={{ alignSelf: 'flex-start', fontSize: 13, padding: '6px 0 2px' }} disabled={ocupado} onClick={() => abrirCorrigir(c)}>
+                          Recebido em {diaMes(pagoEm(c) as string)} · mudar
+                        </button>
                       </span>
                       <span className="coluna" style={{ gap: 0, alignItems: 'flex-end' }}>
                         <span style={{ fontWeight: 600 }}>{brl(c.valor)}</span>
@@ -171,23 +203,63 @@ export function Recebimentos({ q }: { q: URLSearchParams }) {
         </section>
       </main>
 
-      {escolher && (
-        <div className="folha-fundo" onClick={() => !ocupado && setEscolher(null)}>
-          <div className="folha" role="dialog" aria-modal="true" aria-label="Como recebeu" onClick={(e) => e.stopPropagation()}>
-            <h2 className="titulo-m">Recebeu de {paciente(escolher.paciente_id)?.nome ?? 'Paciente'}?</h2>
-            <p className="sub">{titulo(escolher)} · {brl(escolher.valor)}. Como foi pago?</p>
-            {erro && <p className="erro-msg">{erro}</p>}
-            {(['pix', 'dinheiro', 'cartao'] as const).map((f) => (
-              <button key={f} type="button" className="btn claro press" disabled={ocupado} onClick={() => marcar(escolher, f)}>
-                {nomeForma(f)}
+      {(escolher || corrigir) && (() => {
+        const c = (escolher ?? corrigir)!;
+        const formaAtual = c.sessoes[c.sessoes.length - 1].lancamento?.forma ?? null;
+        const opcoes: [string, string][] = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['outro', 'Outro dia']];
+        const marcada = outroDia ? 'outro' : dia === hoje ? 'hoje' : dia === ontem ? 'ontem' : 'outro';
+        return (
+          <div className="folha-fundo" onClick={() => !ocupado && fechar()}>
+            <div className="folha" role="dialog" aria-modal="true" aria-label={corrigir ? 'Mudar a data do recebimento' : 'Como recebeu'} onClick={(e) => e.stopPropagation()}>
+              <h2 className="titulo-m">{corrigir ? 'Quando recebeu?' : `Recebeu de ${paciente(c.paciente_id)?.nome ?? 'Paciente'}?`}</h2>
+              <p className="sub">{corrigir ? `${paciente(c.paciente_id)?.nome ?? 'Paciente'} · ` : ''}{titulo(c)} · {brl(c.valor)}</p>
+              {!corrigir && <span className="rotulo">Quando recebeu?</span>}
+              <div className="tres">
+                {opcoes.map(([id, rot]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={'chip press' + (marcada === id ? ' on' : '')}
+                    aria-pressed={marcada === id}
+                    onClick={() => {
+                      if (id === 'hoje') { setDia(hoje); setOutroDia(false); }
+                      else if (id === 'ontem') { setDia(ontem); setOutroDia(false); }
+                      else setOutroDia(true);
+                    }}
+                  >
+                    {rot}
+                  </button>
+                ))}
+              </div>
+              {outroDia && (
+                <label className="campo">
+                  Dia do recebimento
+                  <input type="date" value={dia} max={hoje} onChange={(e) => e.target.value && setDia(e.target.value)} />
+                </label>
+              )}
+              <p className="aviso-mes">Vai entrar em <strong>{mesDoDia(dia)}</strong>.</p>
+              {erro && <p className="erro-msg">{erro}</p>}
+              {corrigir ? (
+                <button type="button" className="btn prim press" disabled={ocupado} onClick={() => marcar(c, formaAtual, true)}>
+                  Salvar data
+                </button>
+              ) : (
+                <>
+                  <span className="rotulo">Como foi pago?</span>
+                  {(['pix', 'dinheiro', 'cartao'] as const).map((f) => (
+                    <button key={f} type="button" className="btn claro press" disabled={ocupado} onClick={() => marcar(c, f)}>
+                      {nomeForma(f)}
+                    </button>
+                  ))}
+                </>
+              )}
+              <button type="button" className="btn link" style={{ justifyContent: 'center' }} onClick={fechar}>
+                Cancelar
               </button>
-            ))}
-            <button type="button" className="btn link" style={{ justifyContent: 'center' }} onClick={() => setEscolher(null)}>
-              Cancelar
-            </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
       <Menu ativo="recebimentos" />
     </>
   );

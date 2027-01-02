@@ -365,3 +365,5 @@ button.card { font: inherit; }
 .grupo-rec { align-items: baseline; gap: 10px; margin-top: 6px; }
 .grupo-rec h3 { margin: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
 .grupo-rec .valor { font-size: 14px; color: var(--cinza); flex-shrink: 0; }
+.aviso-mes { margin: 0; font-size: 14px; color: var(--texto); background: #F3E8FC; border-radius: 12px; padding: 10px 12px; }
+.aviso-mes strong { color: var(--roxo); }
