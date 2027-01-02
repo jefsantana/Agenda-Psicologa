@@ -55,7 +55,7 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
 
 - **Agenda:** semana das 7h às 21h, horários livres e trava de 45 minutos por sessão.
 - **Lançar:** Atendido, Faltou ou Mudou o dia, com aviso de lançamento atrasado.
-- **Receber:** cada sessão com o seu botão Recebi, separada por particular e por convênio.
+- **Receber:** cada sessão com o seu botão Recebi, separada por particular e por convênio, e o dia em que o dinheiro entrou (dá para corrigir depois).
 - **Pacientes:** um quadro por convênio com a próxima sessão de cada um, busca pelo nome e arquivar quem parou de vir.
 - **Avisos no celular:** sessão chegando, agenda do dia e sessão sem lançar.
 
@@ -80,6 +80,9 @@ Sessões, horários livres, faltas e o que falta receber, num app que instala no
   esse valor muda, as sessões lançadas e ainda a receber passam para o valor
   novo; as já recebidas ficam como estão.
 - Falta receber: soma toda sessão lançada e ainda não paga.
+- Recebido: entra no mês do dia escolhido em "Quando recebeu?" (Hoje, Ontem ou
+  Outro dia), não no dia do toque. Um toque na data do recebido corrige o dia e
+  mantém a forma de pagamento.
 - Valor da sessão: vem do convênio ou do "Valor por sessão" do paciente
   particular; sem isso, usa o da última sessão.
 - Sessão futura só aceita Mudou o dia. Atendido e Faltou aparecem 15 minutos
